@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [hardhatToolboxViemPlugin, fhevmPlugin],
   solidity: {
     version: "0.8.27",
-    settings: { evmVersion: "cancun", optimizer: { enabled: true, runs: 200 }, viaIR: false },
+    settings: { evmVersion: "cancun", optimizer: { enabled: true, runs: 200 }, viaIR: true },
   },
   networks: {
     sepolia: {

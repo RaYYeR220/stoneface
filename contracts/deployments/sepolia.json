@@ -1,19 +1,20 @@
 {
   "network": "sepolia",
   "chainId": 11155111,
-  "deployer": "0x3f6c5C8636eabF2084cE7133F45Efc76B94dfbA5",
+  "deployedAt": "2026-12-08T08:01:50.852Z",
+  "deployer": "0x3f6c5c8636eabf2084ce7133f45efc76b94dfba5",
   "tokens": {
     "usdt": "0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0",
     "cusdt": "0x4E7B06D78965594eB5EF5414c357ca21E1554491"
   },
   "contracts": {
-    "StonefaceTables": "0x29ba445e02696adee8bf4d4b88ebc7d8e7e459ed",
-    "Cashier": "0xae1dfdaa1f32b716ea6fcf14c351272797a9ce16",
-    "DeckLib": "0xa8af4de1bacfc3981613c7c96fe24c2d63314a34",
-    "HandEval": "0x82d2764e199c2622349d652e0fd52863fd6a6677",
-    "BotBrain": "0x2ed73943ab8e7d9d1869a427e94c50424cc8c3d2",
-    "RulesLib": "0x72fb1cd271c62c629e0118c7ac20fa414f5052f3",
-    "HandCrypto": "0x555874b9ac6d9eae62eed0840938718ff1bfbee1"
+    "StonefaceTables": "0xaa3c8c2979a74ff57833061c63cfafca992c71b7",
+    "Cashier": "0xe6f46c219a6b029e347644e2fa7ab25fde757811",
+    "DeckLib": "0xca6ce410e266a05c51ac759957a3c6e0cd48c7b4",
+    "HandEval": "0x34053e98dd9c6a08c0cc0c510da3f60c7f5f70e8",
+    "BotBrain": "0x3cfc1305c94a3ad10cedad180cb4ee3abeb8355e",
+    "RulesLib": "0x5b5340449fd80e49f703b73bfbd9462bb778111c",
+    "HandCrypto": "0x91317f4b3bc7f1f2be617a35a53f50af5a126e39"
   },
-  "startBlock": 12293930
+  "startBlock": 12293963
 }

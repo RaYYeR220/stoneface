@@ -1,0 +1,17 @@
+node_modules/
+artifacts/
+cache/
+types/
+typechain-types/
+coverage/
+coverage.json
+dist/
+fhevmTemp/
+.next/
+.vercel/
+.env
+.env.*
+!.env.example
+results/raw/
+*.log
+.DS_Store

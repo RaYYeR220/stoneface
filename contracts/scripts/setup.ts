@@ -22,6 +22,12 @@ const wait = async (hash: Hex) => {
 };
 
 if (process.env.SKIP_HOUSE !== "1") {
+  // Idempotent: a deposit already waiting for its check (an earlier run that stopped halfway) is
+  // confirmed rather than repeated.
+  let depositBlock = await pc.getBlockNumber();
+  if ((await tables.read.houseDeposit())[2]) {
+    console.log("a house deposit is already waiting for its check; confirming it");
+  } else {
   // Fresh test cUSDT for the bankroll: mint test USDT (open mint) and wrap it.
   const erc20 = parseAbi(["function mint(address to, uint256 amount)", "function approve(address spender, uint256 value) returns (bool)"]);
   const wrap = parseAbi(["function wrap(address to, uint256 amount) returns (bytes32)"]);
@@ -47,7 +53,10 @@ if (process.env.SKIP_HOUSE !== "1") {
     }),
   );
   console.log("deposit tx", rc.transactionHash);
-  const [, ok] = await tables.read.houseDeposit();
+  depositBlock = rc.blockNumber;
+  }
+  // Read at (or after) the deposit's own block: load-balanced RPC nodes can trail by a block.
+  const [, ok] = await tables.read.houseDeposit({ blockNumber: depositBlock });
   const p = await fhe.prove([ok]);
   console.log("deposit ok", p.values);
   const rc2 = await wait(await tables.write.confirmHouseDeposit([p.cleartexts, p.proof], { gas: 3_000_000n, ...(await fees(pc)) }));

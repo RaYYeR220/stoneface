@@ -3,40 +3,40 @@ export const deployments = {
   "sepolia": {
     "network": "sepolia",
     "chainId": 11155111,
-    "deployedAt": "2026-12-08T10:05:26.672Z",
+    "deployedAt": "2026-12-08T12:11:38.638Z",
     "deployer": "0x3f6c5c8636eabf2084ce7133f45efc76b94dfba5",
     "tokens": {
       "usdt": "0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0",
       "cusdt": "0x4E7B06D78965594eB5EF5414c357ca21E1554491"
     },
     "contracts": {
-      "StonefaceTables": "0x30162331ebacfb27b6810dc75bc9b93da30aed51",
-      "Cashier": "0xc0341a771b1916f8c444b3edc69bbb4092ead6ac",
-      "DeckLib": "0xb1a8d111067edd903484ea9485da3ded8b3f6cf3",
-      "HandEval": "0x8a06447f572d6d6787733ae8583032983ef72090",
-      "BotBrain": "0x86699bcc748b06872f952e96d8deb03048eeefef",
-      "RulesLib": "0xc4d7674a2355ad679572783d9843317d195a1c83",
-      "HandCrypto": "0x5ee24fa2954442b89e63500c0b5c5516037aae71"
+      "StonefaceTables": "0x7454bb8ecaed11d2129aa005419867d552a23a4a",
+      "Cashier": "0xef599fd877eaf17dc212e92d7fc6e3432393ab59",
+      "DeckLib": "0x97c688ee3270d98cc3108068a1f17cdf3cb7df50",
+      "HandEval": "0xe4ced0d1b83aef05dea45f620926c8fc0ba3d80d",
+      "BotBrain": "0xc1722d4fe5b1a49484a91ffdd35b55a8bf1e6a59",
+      "RulesLib": "0x088efc24d2b939a0197f7e6e7f2d00b4895b015e",
+      "HandCrypto": "0xde8987b4dbbf813791c2250f59af4b06bee14be4"
     },
-    "startBlock": 12294546,
-    "tables": 7
+    "startBlock": 12295138,
+    "tables": 8
   },
   "localhost": {
     "network": "localhost",
     "chainId": 31337,
     "deployer": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
     "tokens": {
-      "usdt": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
-      "cusdt": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512"
+      "usdt": "0x3aa5ebb10dc797cac828524e59a333d0a371443c",
+      "cusdt": "0xc6e7df5e7b4f2a278906862b61205850344d4e7d"
     },
     "contracts": {
-      "StonefaceTables": "0xa513e6e4b8f2a923d98304ec87f64353c4d5c853",
-      "Cashier": "0x2279b7a0a67db372996a5fab50d91eaa73d2ebe6",
-      "DeckLib": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
-      "HandEval": "0xcf7ed3acca5a467e9e704c703e8d87f634fb0fc9",
-      "BotBrain": "0xdc64a140aa3e981100a9beca4e685f962f0cf6c9",
-      "RulesLib": "0x5fc8d32690cc91d4c39d9d3abcbd16989f875707",
-      "HandCrypto": "0x0165878a594ca255338adfa4d48449f69242eb8f"
+      "StonefaceTables": "0x7a2088a1bfc9d81c55368ae168c2c02570cb814f",
+      "Cashier": "0x09635f643e140090a9a8dcd712ed6285858cebef",
+      "DeckLib": "0x59b670e9fa9d0a427751af201d676719a970857b",
+      "HandEval": "0x4ed7c70f96b99c776995fb64377f0d4ab3b0e1c1",
+      "BotBrain": "0x322813fd9a801c5507c9de605d63cea4f2ce6c44",
+      "RulesLib": "0xa85233c63b9ee964add6f2cffe00fd84eb32338f",
+      "HandCrypto": "0x4a679253410272dd5232b3ff7cf5dbb88f295319"
     },
     "startBlock": 0,
     "tables": 5

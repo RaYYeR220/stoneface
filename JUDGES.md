@@ -19,13 +19,13 @@
 <!-- num:contracts -->
 | Contract | Sepolia address |
 |---|---|
-| StonefaceTables | [0x30162331ebacfb27b6810dc75bc9b93da30aed51](https://sepolia.etherscan.io/address/0x30162331ebacfb27b6810dc75bc9b93da30aed51#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0x30162331ebacfb27b6810dc75bc9b93da30aed51) |
-| HandCrypto | [0x5ee24fa2954442b89e63500c0b5c5516037aae71](https://sepolia.etherscan.io/address/0x5ee24fa2954442b89e63500c0b5c5516037aae71#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0x5ee24fa2954442b89e63500c0b5c5516037aae71) |
-| DeckLib | [0xb1a8d111067edd903484ea9485da3ded8b3f6cf3](https://sepolia.etherscan.io/address/0xb1a8d111067edd903484ea9485da3ded8b3f6cf3#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xb1a8d111067edd903484ea9485da3ded8b3f6cf3) |
-| HandEval | [0x8a06447f572d6d6787733ae8583032983ef72090](https://sepolia.etherscan.io/address/0x8a06447f572d6d6787733ae8583032983ef72090#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0x8a06447f572d6d6787733ae8583032983ef72090) |
-| BotBrain | [0x86699bcc748b06872f952e96d8deb03048eeefef](https://sepolia.etherscan.io/address/0x86699bcc748b06872f952e96d8deb03048eeefef#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0x86699bcc748b06872f952e96d8deb03048eeefef) |
-| RulesLib | [0xc4d7674a2355ad679572783d9843317d195a1c83](https://sepolia.etherscan.io/address/0xc4d7674a2355ad679572783d9843317d195a1c83#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xc4d7674a2355ad679572783d9843317d195a1c83) |
-| Cashier | [0xc0341a771b1916f8c444b3edc69bbb4092ead6ac](https://sepolia.etherscan.io/address/0xc0341a771b1916f8c444b3edc69bbb4092ead6ac#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xc0341a771b1916f8c444b3edc69bbb4092ead6ac) |
+| StonefaceTables | [0x7454bb8ecaed11d2129aa005419867d552a23a4a](https://sepolia.etherscan.io/address/0x7454bb8ecaed11d2129aa005419867d552a23a4a#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0x7454bb8ecaed11d2129aa005419867d552a23a4a) |
+| HandCrypto | [0xde8987b4dbbf813791c2250f59af4b06bee14be4](https://sepolia.etherscan.io/address/0xde8987b4dbbf813791c2250f59af4b06bee14be4#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xde8987b4dbbf813791c2250f59af4b06bee14be4) |
+| DeckLib | [0x97c688ee3270d98cc3108068a1f17cdf3cb7df50](https://sepolia.etherscan.io/address/0x97c688ee3270d98cc3108068a1f17cdf3cb7df50#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0x97c688ee3270d98cc3108068a1f17cdf3cb7df50) |
+| HandEval | [0xe4ced0d1b83aef05dea45f620926c8fc0ba3d80d](https://sepolia.etherscan.io/address/0xe4ced0d1b83aef05dea45f620926c8fc0ba3d80d#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xe4ced0d1b83aef05dea45f620926c8fc0ba3d80d) |
+| BotBrain | [0xc1722d4fe5b1a49484a91ffdd35b55a8bf1e6a59](https://sepolia.etherscan.io/address/0xc1722d4fe5b1a49484a91ffdd35b55a8bf1e6a59#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xc1722d4fe5b1a49484a91ffdd35b55a8bf1e6a59) |
+| RulesLib | [0x088efc24d2b939a0197f7e6e7f2d00b4895b015e](https://sepolia.etherscan.io/address/0x088efc24d2b939a0197f7e6e7f2d00b4895b015e#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0x088efc24d2b939a0197f7e6e7f2d00b4895b015e) |
+| Cashier | [0xef599fd877eaf17dc212e92d7fc6e3432393ab59](https://sepolia.etherscan.io/address/0xef599fd877eaf17dc212e92d7fc6e3432393ab59#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/0xef599fd877eaf17dc212e92d7fc6e3432393ab59) |
 <!-- /num -->
 
 Chips are Zama's Sepolia cUSDT test token, `0x4E7B06D78965594eB5EF5414c357ca21E1554491` (ERC-7984).

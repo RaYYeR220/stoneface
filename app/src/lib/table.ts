@@ -99,8 +99,12 @@ export function openSeat(view: TableView, nowSec = Date.now() / 1000): { seat: n
   const seats = view.seats.slice(0, view.cfg.maxSeats);
   const empty = seats.findIndex((s) => s.status === SeatStatus.Empty);
   if (empty >= 0) return { seat: empty, release: false };
+  if (view.stage !== Stage.Idle) return null;
+  // A player sitting out (their clock ran out) can be cashed out at once.
+  const out = seats.findIndex((s) => s.status === SeatStatus.Active && !s.isBot && s.sittingOut);
+  if (out >= 0) return { seat: out, release: true };
   // A small margin keeps us clear of the chain clock running a little behind ours.
-  if (view.stage !== Stage.Idle || nowSec < view.idleSince + IDLE_RELEASE + 20) return null;
+  if (nowSec < view.idleSince + IDLE_RELEASE + 20) return null;
   const idle = seats.findIndex((s) => s.status === SeatStatus.Active && !s.isBot);
   return idle >= 0 ? { seat: idle, release: true } : null;
 }

@@ -106,8 +106,9 @@ export function TableScreen({ id }: { id: bigint }) {
   const activeCount = view ? view.seats.filter((s) => s.status === SeatStatus.Active && s.stack > 0).length : 0;
   const idle = view?.stage === Stage.Idle;
   const handNo = view?.handNo ?? 0;
+  const sittingOut = !!view && mySeat >= 0 && !!view.seats[mySeat]?.sittingOut;
   useEffect(() => {
-    if (!wallet || !seated || !autoDeal || !idle || activeCount < 2) return;
+    if (!wallet || !seated || sittingOut || !autoDeal || !idle || activeCount < 2) return;
     // Retry until the lock is free: another step may be finishing when the timer first fires.
     const t = setInterval(() => {
       if (lock.current) return;
@@ -124,7 +125,29 @@ export function TableScreen({ id }: { id: bigint }) {
         });
     }, 4000);
     return () => clearInterval(t);
-  }, [wallet, seated, autoDeal, idle, activeCount, handNo, id, refresh]);
+  }, [wallet, seated, sittingOut, autoDeal, idle, activeCount, handNo, id, refresh]);
+
+  // If my own clock runs out with this tab still open, sit me out instead of holding up the table.
+  const myClock = !!view && seated && view.stage === Stage.Betting && view.hand.toAct === mySeat ? view.deadline : 0;
+  useEffect(() => {
+    if (!myClock || !wallet) return;
+    const t = setTimeout(
+      () => {
+        if (lock.current) return;
+        lock.current = true;
+        setAutoDeal(false);
+        tableActions
+          .timeout(wallet, id)
+          .catch(() => undefined)
+          .finally(() => {
+            lock.current = false;
+            void refresh();
+          });
+      },
+      Math.max((myClock + 3) * 1000 - Date.now(), 0),
+    );
+    return () => clearTimeout(t);
+  }, [myClock, wallet, id, refresh]);
 
   const [allHandles, setAllHandles] = useState<Array<[Hex, Hex]>>([]);
   useEffect(() => {
@@ -267,7 +290,16 @@ export function TableScreen({ id }: { id: bigint }) {
                   </button>
                 ) : null}
                 {view.seats[mySeat]?.sittingOut ? (
-                  <button className="link !text-[var(--accent)]" onClick={() => wallet && tableActions.sitIn(wallet, id, mySeat).then(() => refresh())}>
+                  <button
+                    className="link !text-[var(--accent)]"
+                    onClick={() =>
+                      wallet &&
+                      tableActions.sitIn(wallet, id, mySeat).then(() => {
+                        setAutoDeal(true);
+                        void refresh();
+                      })
+                    }
+                  >
                     You&apos;re sitting out: deal me in
                   </button>
                 ) : null}
@@ -582,11 +614,71 @@ function JoinPanel({
     }
   };
 
+  // A hand nobody is moving: the player to act let their clock run out, or an encrypted step has
+  // sat unchanged for a while. Usually the player closed their tab mid-hand.
+  const seen = useRef({ key: "", at: Date.now() });
+  const viewKey = `${view.handNo}:${view.stage}:${view.pending.join()}`;
+  if (seen.current.key !== viewKey) seen.current = { key: viewKey, at: Date.now() };
+  const stalled =
+    !open &&
+    view.stage !== Stage.Idle &&
+    (view.stage === Stage.Betting
+      ? Date.now() / 1000 > view.deadline + 5
+      : Date.now() - seen.current.at > 45_000);
+
+  // Finish that hand from this browser: every step is open to anyone. The absent player is moved
+  // on by the clock (checked once, then folded), and their seat is cashed out to them afterwards.
+  const [autoSit, setAutoSit] = useState(false);
+  const finish = async () => {
+    if (!wallet || !sdk) return;
+    setErr(null);
+    try {
+      setStep("Checking gas");
+      await refreshGas();
+      await topUp();
+      for (let i = 0; i < 80; i++) {
+        const v = await readTable(id);
+        if (v.stage === Stage.Idle) break;
+        if (v.stage === Stage.Betting) {
+          if (Date.now() / 1000 <= v.deadline + 1) {
+            setStep("Waiting for the absent player's clock");
+            await sleep(3000);
+          } else {
+            setStep("Moving the absent player on");
+            await tableActions.timeout(wallet, id).catch((e) => console.warn(e));
+          }
+          continue;
+        }
+        setStep(STAGE_LABEL[v.stage]);
+        await crankStep(sdk, wallet, v, null).catch(async (e) => {
+          console.warn(e);
+          await sleep(2000);
+        });
+      }
+      setStep(null);
+      setAutoSit(true);
+      onDone();
+    } catch (e) {
+      setErr(short(e));
+      setStep(null);
+    }
+  };
+  useEffect(() => {
+    if (!autoSit || !open || step) return;
+    setAutoSit(false);
+    void sit();
+  }, [autoSit, open, step]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <section className="panel p-6 md:p-7 grid md:grid-cols-[1fr_auto] gap-6 items-center">
       <div className="space-y-2">
         <h2 className="text-[26px] font-medium tracking-[-0.03em]">Sit down</h2>
-        {empty < 0 && !step ? (
+        {empty < 0 && !step && stalled ? (
+          <p className="text-[15px] leading-relaxed text-[var(--ink-2)] max-w-[620px]">
+            The player here walked away in the middle of a hand. Your browser can finish the hand for them, with their clock
+            checking or folding for them, then cash their chips out to their own wallet and give you the seat.
+          </p>
+        ) : empty < 0 && !step ? (
           <p className="text-[15px] text-[var(--ink-2)]">This table is full. Pick another one from the lobby.</p>
         ) : (
           <p className="text-[15px] leading-relaxed text-[var(--ink-2)] max-w-[620px]">
@@ -644,10 +736,18 @@ function JoinPanel({
             {step ?? `Sit in seat ${empty + 1}`} {!step ? <span className="arr">→</span> : null}
           </button>
         </div>
+      ) : stalled ? (
+        <div className="flex flex-col gap-3 md:items-end">
+          <button className="btn" onClick={finish}>
+            Finish the hand and sit <span className="arr">→</span>
+          </button>
+        </div>
       ) : null}
     </section>
   );
 }
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function short(e: unknown): string {
   console.error(e);

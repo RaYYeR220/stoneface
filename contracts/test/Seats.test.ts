@@ -140,6 +140,29 @@ void describe("Stoneface seats and money", { concurrency: 1 }, async function ()
     await crank(fhevm, env, id);
   });
 
+  void it("a player who walked away mid-hand can be cashed out by anyone as soon as the hand ends", async function () {
+    const id = await newTable({ actionTimeout: 30 });
+    await sit(fhevm, env, carol.account.address, id, 0, 4_000);
+    await tables.write.startHand([id], { account: carol.account, gas: GAS });
+    // Carol closes her tab. Dave, who wants the seat, runs her clock out until the hand is over.
+    // Only her first clock has to run: once she is sitting out she gets none, and is folded.
+    let st = await crank(fhevm, env, id);
+    let timeouts = 0;
+    while (st === Stage.Betting) {
+      if (timeouts === 0) await networkHelpers.time.increase(31);
+      await tables.write.timeout([id], { account: dave.account, gas: GAS });
+      timeouts++;
+      st = await crank(fhevm, env, id);
+    }
+    assert.ok(timeouts <= 2, `took ${timeouts} timeouts`);
+    const stack = BigInt((await tables.read.getSeats([id]))[0].stack);
+    const before = await balanceOf(carol.account.address);
+    // No five-minute wait: she is sitting out, so the seat is free to clear right away.
+    await tables.write.leave([id, 0], { account: dave.account, gas: GAS });
+    assert.equal((await tables.read.getSeats([id]))[0].status, 0);
+    assert.equal((await balanceOf(carol.account.address)) - before, stack * CHIP_UNIT);
+  });
+
   void it("leaving between hands pays out the exact stack", async function () {
     const id = await newTable();
     await sit(fhevm, env, dave.account.address, id, 0, 6_000);

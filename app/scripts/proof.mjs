@@ -45,8 +45,6 @@ for (const l of logs) {
     SeatPending: () => `table ${a.tableId}, seat ${Number(a.seat) + 1}: encrypted buy-in of ${a.buyIn} chips sent, waiting for the network's check`,
     SeatConfirmed: () => `table ${a.tableId}, seat ${Number(a.seat) + 1}: buy-in check ${a.ok ? "passed, seated" : "failed, refunded"}`,
     CashedOut: () => `table ${a.tableId}, seat ${Number(a.seat) + 1}: cashed out ${a.chipsAmount} chips to the owner as a confidential transfer`,
-    SatOut: () => `table ${a.tableId}, seat ${Number(a.seat) + 1}: clock ran out, sitting out`,
-    Owed: () => `${a.chipsAmount} chips recorded as owed`,
   }[l.eventName];
   if (seatNote) seatLog.push({ hash: l.transactionHash, block: l.blockNumber, note: seatNote(), owner: a.owner, event: l.eventName });
   if (a.handNo === undefined || a.tableId === undefined) continue;

@@ -21,7 +21,7 @@ Stoneface is a poker room with no one to trust. It runs on Ethereum Sepolia with
 - **Chips are confidential.** You buy in with Zama's ERC-7984 cUSDT test token; your balance stays encrypted, while stacks and bets are public, as at any table.
 - **No popups, no install.** A session key in your browser plays for you; test ETH and test chips are handed out automatically.
 - **Two to six seats.** Heads-up against one bot, short-handed, a full six-max ring with five bots, or an unlisted table you open for friends with an invite link.
-- **Nobody can freeze a table.** Anyone can move an absent player on when their clock runs out; a player who keeps timing out sits out; a seat left idle for five minutes can be cashed out by anyone, with the chips going back to its owner.
+- **Nobody can freeze a table.** If a player closes their tab mid-hand, anyone's browser can finish the hand: the clock checks for them once, then folds, and they sit out. Between hands a player who is sitting out, or who left the table idle for five minutes, can be cashed out by anyone, with the chips going back to their own wallet.
 
 ## Who can see what
 

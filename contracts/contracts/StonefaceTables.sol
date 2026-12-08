@@ -146,8 +146,6 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
     event HandSettled(uint256 indexed tableId, uint32 indexed handNo, uint32[6] payout, bool[6] shown, bool showdown);
     event Shown(uint256 indexed tableId, uint32 indexed handNo, uint8 seat, uint8 mask);
     event HouseCredited(uint64 chipsAmount);
-    event SatOut(uint256 indexed tableId, uint8 seat);
-    event Owed(address indexed owner, uint64 chipsAmount);
 
     // ------------------------------------------------------------------ errors
 
@@ -285,11 +283,12 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         if (seat >= MAX_SEATS) revert BadSeat();
         Seat storage s = t.seats[seat];
         if (s.status != SeatStatus.Active || s.isBot) revert BadSeat();
-        // Someone who walked away must not hold the seat forever: once the table has sat idle long
-        // enough, anyone may cash them out. The chips still go to the seat's owner.
+        // Someone who walked away must not hold the seat forever. Between hands, anyone may cash out a
+        // player who is sitting out (their clock ran out) or who left the table idle long enough. The
+        // chips still go to the seat's owner.
         if (
             msg.sender != s.owner && msg.sender != s.actor
-                && (t.stage != Stage.Idle || block.timestamp <= t.idleSince + IDLE_RELEASE)
+                && (t.stage != Stage.Idle || (!s.sittingOut && block.timestamp <= t.idleSince + IDLE_RELEASE))
         ) revert NotSeatOwner();
         if (t.stage != Stage.Idle && _hands[tableId].seats[seat].inHand) {
             s.leaving = true;
@@ -411,12 +410,13 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         PokerRules.Hand storage h = _hands[tableId];
         uint8 seat = h.toAct;
         PokerRules.Legal memory l = RulesLib.legalActions(h, seat);
-        PokerRules.Action a = l.canCheck ? PokerRules.Action.Check : PokerRules.Action.Fold;
+        // A first timeout checks when it can; a player already sitting out is folded.
+        PokerRules.Action a =
+            l.canCheck && !t.seats[seat].sittingOut ? PokerRules.Action.Check : PokerRules.Action.Fold;
         RulesLib.applyAction(h, seat, a, 0);
         emit Acted(tableId, t.handNo, seat, a, 0, false);
         // An absent player sits out of the next hands until they come back.
         t.seats[seat].sittingOut = true;
-        emit SatOut(tableId, seat);
         _drive(tableId);
     }
 
@@ -578,7 +578,8 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
                 return;
             }
             if (!h.seats[next].isBot) {
-                t.deadline = uint64(block.timestamp) + t.cfg.actionTimeout;
+                // A player already sitting out gets no clock: anyone may move them on at once.
+                t.deadline = uint64(block.timestamp) + (t.seats[next].sittingOut ? 0 : t.cfg.actionTimeout);
                 _setStage(tableId, Stage.Betting);
                 return;
             }
@@ -758,7 +759,6 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
             try chips.confidentialTransfer(owner, value) {}
             catch {
                 owed[owner] += amount;
-                emit Owed(owner, amount);
             }
         }
         emit CashedOut(tableId, seat, owner, amount);

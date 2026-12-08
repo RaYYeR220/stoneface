@@ -62,7 +62,7 @@ export default function Lobby() {
           <p className="eyebrow">open tables · Sepolia</p>
           <h1 className="mt-3 text-[64px] leading-[0.95] font-medium tracking-[-0.045em]">Pick a seat.</h1>
           <p className="mt-5 text-[17px] leading-relaxed text-[var(--ink-2)]">
-            Heads-up against one bot is the quickest way in, or <Link className="link" href="/new">open a private table</Link> for friends. Every table deals from a deck nobody holds; bots fill the empty seats and
+            Heads-up against one bot is the quickest way in, or <Link className="link" href="/new">open an unlisted table</Link> for friends. Every table deals from a deck nobody holds; bots fill the empty seats and
             play cards nobody can read. You need nothing installed: gas and test chips are handed out when you sit.
           </p>
         </section>

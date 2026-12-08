@@ -8,7 +8,7 @@ import { publicClient } from "@/lib/clients";
 import { stonefaceTablesAbi } from "@/generated/abis";
 import { TABLES } from "@/lib/network";
 
-/** A private table for friends: no bots, an invite code that lives only in the link you share. */
+/** An unlisted table for friends: no bots, and an invite code carried in the link you share. */
 export default function NewTable() {
   const router = useRouter();
   const { wallet, topUp } = useSession();
@@ -69,7 +69,7 @@ export default function NewTable() {
       <Nav />
       <main className="mx-auto max-w-[1240px] px-6 pb-20">
         <section className="pt-10 pb-8 max-w-[720px]">
-          <p className="eyebrow">private table</p>
+          <p className="eyebrow">unlisted table</p>
           <h1 className="mt-3 text-[64px] leading-[0.95] font-medium tracking-[-0.045em]">Play your friends.</h1>
           <p className="mt-5 text-[17px] leading-relaxed text-[var(--ink-2)]">
             A table with no bots, unlisted in the lobby, with a random invite code in the link you share. The code goes on-chain when

@@ -1,0 +1,175 @@
+import type { Address, Hex } from "viem";
+import type { HandState } from "@stoneface/engine";
+import { publicClient } from "./clients";
+import { stonefaceTablesAbi } from "@/generated/abis";
+import { TABLES } from "./network";
+
+export enum Stage {
+  Idle,
+  Dealing,
+  BotStrength,
+  Betting,
+  BotChain,
+  AwaitBots,
+  DealingBoard,
+  AwaitBoard,
+  Showdown,
+  AwaitShowdown,
+}
+
+export const STAGE_LABEL: Record<Stage, string> = {
+  [Stage.Idle]: "Between hands",
+  [Stage.Dealing]: "Dealing under encryption",
+  [Stage.BotStrength]: "Bots reading their sealed cards",
+  [Stage.Betting]: "Waiting for a player",
+  [Stage.BotChain]: "Bots deciding blind",
+  [Stage.AwaitBots]: "Network decrypting the bots' actions",
+  [Stage.DealingBoard]: "Dealing the board under encryption",
+  [Stage.AwaitBoard]: "Network decrypting the board",
+  [Stage.Showdown]: "Judging hands under encryption",
+  [Stage.AwaitShowdown]: "Network decrypting who won",
+};
+
+export enum SeatStatus {
+  Empty,
+  Pending,
+  Active,
+}
+
+export interface TableConfig {
+  smallBlind: number;
+  bigBlind: number;
+  minBuyIn: number;
+  maxBuyIn: number;
+  maxSeats: number;
+  botSeats: number;
+  actionTimeout: number;
+  inviteHash: Hex;
+}
+
+export interface SeatView {
+  status: SeatStatus;
+  isBot: boolean;
+  leaving: boolean;
+  owner: Address;
+  actor: Address;
+  stack: number;
+  pendingBuyIn: number;
+  pendingOk: Hex;
+}
+
+export interface BoardView {
+  dealt: number;
+  revealed: number;
+  cards: number[];
+  handles: Hex[];
+  runout: boolean;
+}
+
+export interface TableView {
+  id: bigint;
+  cfg: TableConfig;
+  creator: Address;
+  button: number;
+  handNo: number;
+  stage: Stage;
+  deadline: number;
+  seats: SeatView[];
+  hand: HandState;
+  board: BoardView;
+  pending: Hex[];
+  chain: { seats: number[]; cursor: number };
+  shown: boolean[];
+  block: bigint;
+}
+
+const read = <T>(functionName: string, args: readonly unknown[]) =>
+  publicClient.readContract({ address: TABLES, abi: stonefaceTablesAbi, functionName, args } as never) as Promise<T>;
+
+export async function tableCount(): Promise<number> {
+  return Number(await read<bigint>("tableCount", []));
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function toHand(h: any): HandState {
+  return {
+    street: Number(h.street),
+    button: Number(h.button),
+    smallBlind: Number(h.smallBlind),
+    bigBlind: Number(h.bigBlind),
+    toAct: Number(h.toAct),
+    curBet: Number(h.curBet),
+    minRaise: Number(h.minRaise),
+    lastAggressor: Number(h.lastAggressor),
+    raises: Number(h.raises),
+    seats: (h.seats as any[]).map((s) => ({
+      occupied: s.occupied,
+      isBot: s.isBot,
+      inHand: s.inHand,
+      folded: s.folded,
+      allIn: s.allIn,
+      acted: s.acted,
+      stack: Number(s.stack),
+      committedStreet: Number(s.committedStreet),
+      committedTotal: Number(s.committedTotal),
+    })),
+  };
+}
+
+export async function readTable(id: bigint): Promise<TableView> {
+  const [t, seats, hand, board, pending, chain, shown, block] = await Promise.all([
+    read<any>("getTable", [id]),
+    read<any[]>("getSeats", [id]),
+    read<any>("getHand", [id]),
+    read<any>("getBoard", [id]),
+    read<Hex[]>("pendingHandles", [id]),
+    read<any>("chainSeats", [id]),
+    read<boolean[]>("shownSeats", [id]),
+    publicClient.getBlockNumber(),
+  ]);
+  const cfg = t[0];
+  return {
+    id,
+    cfg: {
+      smallBlind: Number(cfg.smallBlind),
+      bigBlind: Number(cfg.bigBlind),
+      minBuyIn: Number(cfg.minBuyIn),
+      maxBuyIn: Number(cfg.maxBuyIn),
+      maxSeats: Number(cfg.maxSeats),
+      botSeats: Number(cfg.botSeats),
+      actionTimeout: Number(cfg.actionTimeout),
+      inviteHash: cfg.inviteHash,
+    },
+    creator: t[1],
+    button: Number(t[2]),
+    handNo: Number(t[3]),
+    stage: Number(t[4]) as Stage,
+    deadline: Number(t[5]),
+    seats: seats.map((s) => ({
+      status: Number(s.status) as SeatStatus,
+      isBot: s.isBot,
+      leaving: s.leaving,
+      owner: s.owner,
+      actor: s.actor,
+      stack: Number(s.stack),
+      pendingBuyIn: Number(s.pendingBuyIn),
+      pendingOk: s.pendingOk,
+    })),
+    hand: toHand(hand),
+    board: {
+      dealt: Number(board[0]),
+      revealed: Number(board[1]),
+      cards: (board[2] as number[]).map(Number),
+      handles: board[3] as Hex[],
+      runout: board[4],
+    },
+    pending,
+    chain: { seats: (chain[0] as number[]).map(Number), cursor: Number(chain[1]) },
+    shown,
+    block,
+  };
+}
+
+export async function holeHandles(id: bigint, seat: number): Promise<[Hex, Hex]> {
+  return read<[Hex, Hex]>("holeCards", [id, seat]);
+}

@@ -48,7 +48,7 @@ for (const l of logs) {
     SatOut: () => `table ${a.tableId}, seat ${Number(a.seat) + 1}: clock ran out, sitting out`,
     Owed: () => `${a.chipsAmount} chips recorded as owed`,
   }[l.eventName];
-  if (seatNote) seatLog.push({ hash: l.transactionHash, block: l.blockNumber, note: seatNote() });
+  if (seatNote) seatLog.push({ hash: l.transactionHash, block: l.blockNumber, note: seatNote(), owner: a.owner, event: l.eventName });
   if (a.handNo === undefined || a.tableId === undefined) continue;
   const k = key(a.tableId, a.handNo);
   if (!hands.has(k)) hands.set(k, { table: Number(a.tableId), hand: Number(a.handNo), txs: new Map(), settled: null, seats: new Set() });
@@ -103,10 +103,15 @@ const blockTime = async (n) => {
   return blocks.get(n);
 };
 const gas = new Map();
+const sender = new Map();
 const hashes = [...new Set([...settled.flatMap((h) => [...h.txs.keys()]), ...seatLog.map((e) => e.hash)])];
 for (let i = 0; i < hashes.length; i += 6) {
   await Promise.all(
-    hashes.slice(i, i + 6).map(async (hsh) => gas.set(hsh, Number((await pc.getTransactionReceipt({ hash: hsh })).gasUsed))),
+    hashes.slice(i, i + 6).map(async (hsh) => {
+      const rc = await pc.getTransactionReceipt({ hash: hsh });
+      gas.set(hsh, Number(rc.gasUsed));
+      sender.set(hsh, rc.from.toLowerCase());
+    }),
   );
 }
 for (const h of settled) {
@@ -161,7 +166,12 @@ if (seatLog.length) {
   out += "Buy-ins arrive as encrypted cUSDT transfers; the table learns only whether the amount matched. ";
   out += "Cash-outs leave as confidential transfers.\n\n";
   out += "| Transaction | What happened | Gas |\n|---|---|---|\n";
-  for (const e of seatLog) out += `| ${tx(e.hash)} | ${e.note} | ${m(gas.get(e.hash))} |\n`;
+  for (const e of seatLog) {
+    // A cash-out sent by someone other than the seat's owner is the idle-seat release.
+    const released = e.event === "CashedOut" && sender.get(e.hash) !== e.owner.toLowerCase();
+    const note = released ? `${e.note}, released by another player after the table sat idle` : e.note;
+    out += `| ${tx(e.hash)} | ${note} | ${m(gas.get(e.hash))} |\n`;
+  }
   out += "\n";
 }
 writeFileSync(new URL("PROOF.md", root), out);

@@ -790,6 +790,7 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         s.status = SeatStatus.Empty;
         s.isBot = false;
         s.leaving = false;
+        s.sittingOut = false;
         s.owner = address(0);
         s.actor = address(0);
         s.stack = 0;

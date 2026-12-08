@@ -161,6 +161,12 @@ void describe("Stoneface seats and money", { concurrency: 1 }, async function ()
     await tables.write.leave([id, 0], { account: dave.account, gas: GAS });
     assert.equal((await tables.read.getSeats([id]))[0].status, 0);
     assert.equal((await balanceOf(carol.account.address)) - before, stack * CHIP_UNIT);
+    // Dave takes the seat fresh: nothing of Carol's state comes with it.
+    await sit(fhevm, env, dave.account.address, id, 0, 3_000);
+    const mine = (await tables.read.getSeats([id]))[0];
+    assert.equal(mine.sittingOut, false);
+    await tables.write.startHand([id], { account: dave.account, gas: GAS });
+    await crank(fhevm, env, id);
   });
 
   void it("leaving between hands pays out the exact stack", async function () {

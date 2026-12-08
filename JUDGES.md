@@ -8,6 +8,7 @@
 2. Pick a **heads-up** table and press **Sit in seat 1**. A session key is created in your browser, gets a little Sepolia ETH and 1,000 test cUSDT, and sends an encrypted buy-in. No wallet popup at any point. (If you would rather hold the chips in your own wallet, choose "my wallet": it signs once, for the buy-in.)
 3. Play. Your two cards decrypt on your device only; the bot's cards stay ciphertext. Watch the line under the board: dealing under encryption, the bot deciding blind, the network decrypting the board, the showdown judged under encryption.
 4. At showdown only the winner's cards open. If you lose, yours stay sealed; **Show my last hand** opens them if you want.
+5. If another reviewer left a table mid-hand, that table offers **Finish the hand and sit**: your browser plays out their clock (their chips go back to their own wallet) and takes the seat. Any other table works too.
 
 ## 2. Verify it (2 minutes)
 

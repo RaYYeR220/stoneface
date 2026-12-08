@@ -6,7 +6,7 @@ import { categoryName, legalActions, maskScore, scoreCategory, type HandState } 
 import { useSession } from "@/lib/session-context";
 import { useTable } from "@/lib/use-table";
 import { useChipBalance, useMyCards } from "@/lib/use-private";
-import { holeHandles, readTable, SeatStatus, Stage, STAGE_LABEL } from "@/lib/table";
+import { holeHandles, openSeat, readTable, SeatStatus, Stage, STAGE_LABEL } from "@/lib/table";
 import { confirmPendingSeat, crankStep, prove, type CrankOutcome } from "@/lib/crank";
 import { ActionKind, buyIn, faucet, NO_PROOF, tableActions } from "@/lib/actions";
 import { CHIP_UNIT, txUrl } from "@/lib/network";
@@ -520,7 +520,8 @@ function JoinPanel({
   const owner = useOwnWallet && ext.address ? ext.address : (account?.address ?? null);
   const [tick, setTick] = useState(0);
   const balance = useChipBalance(account?.address ?? null, tick);
-  const empty = view.seats.slice(0, view.cfg.maxSeats).findIndex((s) => s.status === SeatStatus.Empty);
+  const open = openSeat(view);
+  const empty = open?.seat ?? -1;
   const [amount, setAmount] = useState(view.cfg.maxBuyIn);
   const [step, setStep] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -546,6 +547,11 @@ function JoinPanel({
           if (!String((e as Error)?.message ?? e).includes("TooSoon")) throw e;
         }
         setTick((t) => t + 1);
+      }
+      if (open?.release) {
+        // The player here walked away; their chips go back to their own wallet.
+        setStep("Cashing out a player who left");
+        await tableActions.leave(wallet, id, empty);
       }
       setStep(useOwnWallet ? "Confirm the encrypted buy-in in your wallet" : "Sending your encrypted buy-in");
       // The owner pays the buy-in and receives the cash-out; the session key plays.

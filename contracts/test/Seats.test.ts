@@ -21,6 +21,7 @@ import {
   stageOf,
   tableConfig,
   totalChips,
+  userDecrypt,
 } from "./helpers/stoneface.ts";
 
 const SEAT_ACTIVE = 2;
@@ -43,7 +44,7 @@ void describe("Stoneface seats and money", { concurrency: 1 }, async function ()
 
   async function balanceOf(who: Address): Promise<bigint> {
     const h = await cusdt.read.confidentialBalanceOf([who]);
-    return fhevm.helpers.decryptUint64({ euint64: h, contractAddress: cusdt.address, userAddress: who });
+    return userDecrypt({ fhevm, networkHelpers }, "Uint64", h, cusdt.address, who);
   }
 
   void it("a buy-in that does not match frees the seat and the token refunds it", async function () {
@@ -106,6 +107,19 @@ void describe("Stoneface seats and money", { concurrency: 1 }, async function ()
       { account: dave.account, gas: GAS },
     );
     await assert.rejects(tables.write.show([id, 0, 3], { account: dave.account, gas: GAS }));
+  });
+
+  void it("a seat left idle can be cashed out by anyone, to its owner", async function () {
+    const id = await newTable();
+    await sit(fhevm, env, carol.account.address, id, 0, 3_000);
+    const before = await balanceOf(carol.account.address);
+    // Too soon: the seat is not anyone else's to clear yet.
+    await assert.rejects(tables.write.leave([id, 0], { account: dave.account, gas: GAS }));
+    await networkHelpers.time.increase(301);
+    await tables.write.leave([id, 0], { account: dave.account, gas: GAS });
+    const seats = await tables.read.getSeats([id]);
+    assert.equal(seats[0].status, 0);
+    assert.equal((await balanceOf(carol.account.address)) - before, 3_000n * CHIP_UNIT);
   });
 
   void it("a player who times out sits out until they come back", async function () {

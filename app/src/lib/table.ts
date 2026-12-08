@@ -75,6 +75,7 @@ export interface TableView {
   handNo: number;
   stage: Stage;
   deadline: number;
+  idleSince: number;
   seats: SeatView[];
   hand: HandState;
   board: BoardView;
@@ -86,6 +87,23 @@ export interface TableView {
 
 const read = <T>(functionName: string, args: readonly unknown[]) =>
   publicClient.readContract({ address: TABLES, abi: stonefaceTablesAbi, functionName, args } as never) as Promise<T>;
+
+/** Seconds a table must sit quiet before anyone may cash out a seat whose player walked away. */
+export const IDLE_RELEASE = 300;
+
+/**
+ * The seat a newcomer can take: an empty one, or else one whose player left the table idle past
+ * the release window (the contract then lets anyone cash them out, to their own wallet).
+ */
+export function openSeat(view: TableView, nowSec = Date.now() / 1000): { seat: number; release: boolean } | null {
+  const seats = view.seats.slice(0, view.cfg.maxSeats);
+  const empty = seats.findIndex((s) => s.status === SeatStatus.Empty);
+  if (empty >= 0) return { seat: empty, release: false };
+  // A small margin keeps us clear of the chain clock running a little behind ours.
+  if (view.stage !== Stage.Idle || nowSec < view.idleSince + IDLE_RELEASE + 20) return null;
+  const idle = seats.findIndex((s) => s.status === SeatStatus.Active && !s.isBot);
+  return idle >= 0 ? { seat: idle, release: true } : null;
+}
 
 export async function tableCount(): Promise<number> {
   return Number(await read<bigint>("tableCount", []));
@@ -147,6 +165,7 @@ export async function readTable(id: bigint): Promise<TableView> {
     handNo: Number(t[3]),
     stage: Number(t[4]) as Stage,
     deadline: Number(t[5]),
+    idleSince: Number(t[6]),
     seats: seats.map((s) => ({
       status: Number(s.status) as SeatStatus,
       isBot: s.isBot,

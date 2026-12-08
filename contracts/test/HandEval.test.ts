@@ -1,3 +1,4 @@
+import { userDecrypt } from "./helpers/stoneface.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { network } from "hardhat";
@@ -6,7 +7,7 @@ import { drawCards, maskCategory, maskScore, parseCards, rng, scoreCategory } fr
 const GAS = 16_000_000n;
 
 void describe("HandEval", { concurrency: 1 }, async function () {
-  const { fhevm, viem } = await network.create();
+  const { fhevm, viem, networkHelpers } = await network.create();
   const [alice] = await viem.getWalletClients();
   const pc = await viem.getPublicClient();
   const user = alice.account.address;
@@ -19,7 +20,7 @@ void describe("HandEval", { concurrency: 1 }, async function () {
     const hash = await h.write.evalPlain([board, cards[5], cards[6]], { gas: GAS });
     const rc = await pc.waitForTransactionReceipt({ hash });
     const hcu = await fhevm.computeTransactionHCU(hash);
-    const v = await fhevm.helpers.decryptUint32({ euint32: await h.read.lastScore(), contractAddress: h.address, userAddress: user });
+    const v = await userDecrypt({ fhevm, networkHelpers }, "Uint32", await h.read.lastScore(), h.address, user);
     return { score: Number(v), hcu: hcu.globalHCU, depth: hcu.maxHCUDepth, gas: Number(rc.gasUsed) };
   }
 
@@ -71,7 +72,7 @@ void describe("HandEval", { concurrency: 1 }, async function () {
     const eb = await fhevm.helpers.encryptUint8({ value: cards[6], contractAddress: h.address, userAddress: user });
     const board = cards.slice(0, 5) as [number, number, number, number, number];
     await h.write.evalEncrypted([board, ea.externalEuint8, ea.inputProof, eb.externalEuint8, eb.inputProof], { gas: GAS });
-    const v = await fhevm.helpers.decryptUint32({ euint32: await h.read.lastScore(), contractAddress: h.address, userAddress: user });
+    const v = await userDecrypt({ fhevm, networkHelpers }, "Uint32", await h.read.lastScore(), h.address, user);
     assert.equal(Number(v), maskScore(board, cards[5], cards[6]));
     assert.equal(scoreCategory(Number(v)), 8);
   });
@@ -82,7 +83,7 @@ void describe("HandEval", { concurrency: 1 }, async function () {
       const n = 3 + (i % 3);
       const cards = drawCards(rand, n + 2);
       await h.write.categoryPlain([cards.slice(0, n), cards[n], cards[n + 1]], { gas: GAS });
-      const v = await fhevm.helpers.decryptUint8({ euint8: await h.read.lastCategory(), contractAddress: h.address, userAddress: user });
+      const v = await userDecrypt({ fhevm, networkHelpers }, "Uint8", await h.read.lastCategory(), h.address, user);
       assert.equal(Number(v), maskCategory(cards.slice(0, n), cards[n], cards[n + 1]), cards.join(","));
     }
   });

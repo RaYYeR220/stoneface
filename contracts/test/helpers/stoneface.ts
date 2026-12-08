@@ -105,6 +105,25 @@ export async function sendChips(fhevm: any, env: any, from: Address, chips: bigi
   });
 }
 
+/**
+ * Decrypts a handle for `userAddress` the way a wallet would. A decryption permit starts at the
+ * wall-clock second it is signed, and the mock checks it against the latest block, which can be a
+ * few seconds behind under load. So a block is mined a little ahead of the wall clock first;
+ * otherwise the permit looks as if it came from the future.
+ */
+export async function userDecrypt(
+  conn: any,
+  kind: "Bool" | "Uint8" | "Uint32" | "Uint64",
+  handle: Hex,
+  contractAddress: Address,
+  userAddress: Address,
+) {
+  const { time } = conn.networkHelpers;
+  await time.increaseTo(Math.max((await time.latest()) + 1, Math.floor(Date.now() / 1000) + 5));
+  const key = kind === "Bool" ? "ebool" : `e${kind.toLowerCase()}`;
+  return conn.fhevm.helpers[`decrypt${kind}`]({ [key]: handle, contractAddress, userAddress });
+}
+
 export async function proveHandles(fhevm: any, handles: readonly Hex[]) {
   const r = await fhevm.client.decryptPublicValuesWithSignatures({ encryptedValues: [...handles] });
   return { cleartexts: r.checkSignaturesArgs.abiEncodedCleartexts as Hex, proof: r.checkSignaturesArgs.decryptionProof as Hex };

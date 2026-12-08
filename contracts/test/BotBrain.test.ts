@@ -1,3 +1,4 @@
+import { userDecrypt } from "./helpers/stoneface.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { network } from "hardhat";
@@ -50,7 +51,7 @@ function scenario(rand: () => number): Scenario {
 }
 
 void describe("BotBrain", { concurrency: 1 }, async function () {
-  const { fhevm, viem } = await network.create();
+  const { fhevm, viem, networkHelpers } = await network.create();
   const [alice] = await viem.getWalletClients();
   const user = alice.account.address;
   const pc = await viem.getPublicClient();
@@ -60,11 +61,11 @@ void describe("BotBrain", { concurrency: 1 }, async function () {
   const h = await viem.deployContract("BotHarness", [], { libraries: { BotBrain: botLib.address } });
 
   const d8 = async (v: `0x${string}`) =>
-    Number(await fhevm.helpers.decryptUint8({ euint8: v, contractAddress: h.address, userAddress: user }));
+    Number(await userDecrypt({ fhevm, networkHelpers }, "Uint8", v, h.address, user));
   const d32 = async (v: `0x${string}`) =>
-    Number(await fhevm.helpers.decryptUint32({ euint32: v, contractAddress: h.address, userAddress: user }));
+    Number(await userDecrypt({ fhevm, networkHelpers }, "Uint32", v, h.address, user));
   const dB = async (v: `0x${string}`) =>
-    fhevm.helpers.decryptBool({ ebool: v, contractAddress: h.address, userAddress: user });
+    userDecrypt({ fhevm, networkHelpers }, "Bool", v, h.address, user);
 
   void it("preflop strength matches the model", async function () {
     const rand = rng(1);

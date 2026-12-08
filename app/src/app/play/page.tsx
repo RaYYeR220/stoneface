@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { readTable, SeatStatus, Stage, tableCount, type TableView } from "@/lib/table";
+import { openSeat, readTable, SeatStatus, Stage, tableCount, type TableView } from "@/lib/table";
 import { Footer, Nav } from "@/components/ui/Brand";
 import { useSession } from "@/lib/session-context";
 
@@ -72,7 +72,9 @@ export default function Lobby() {
           {sorted?.filter((t) => t.cfg.inviteHash === `0x${"00".repeat(32)}` || t.seats.some((s) => s.actor.toLowerCase() === me)).map((t) => {
             const seats = t.seats.slice(0, t.cfg.maxSeats);
             const humans = seats.filter((s) => s.status !== SeatStatus.Empty && !s.isBot).length;
-            const open = seats.filter((s) => s.status === SeatStatus.Empty).length;
+            // A seat left idle past the release window counts as open: sitting there cashes the old player out.
+            const empty = seats.filter((s) => s.status === SeatStatus.Empty).length;
+            const open = empty > 0 ? empty : openSeat(t) ? 1 : 0;
             const mine = seats.some((s) => s.actor.toLowerCase() === me);
             return (
               <Link

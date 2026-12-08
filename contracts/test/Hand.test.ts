@@ -17,6 +17,7 @@ import {
   stageOf,
   tableConfig,
   totalChips,
+  userDecrypt,
 } from "./helpers/stoneface.ts";
 
 void describe("Stoneface hands", { concurrency: 1 }, async function () {
@@ -106,12 +107,14 @@ void describe("Stoneface hands", { concurrency: 1 }, async function () {
     await crank(fhevm, env, id);
     const [botCard] = await tables.read.holeCards([id, 1]);
     for (const who of [bob, house]) {
+      // The refusal must come from the access list, not from anything incidental.
       await assert.rejects(
-        fhevm.helpers.decryptUint8({ euint8: botCard, contractAddress: tables.address, userAddress: who.account.address }),
+        userDecrypt({ fhevm, networkHelpers }, "Uint8", botCard, tables.address, who.account.address),
+        /is not authorized to decrypt handle/,
       );
     }
     const [mine] = await tables.read.holeCards([id, 0]);
-    const v = await fhevm.helpers.decryptUint8({ euint8: mine, contractAddress: tables.address, userAddress: bob.account.address });
+    const v = await userDecrypt({ fhevm, networkHelpers }, "Uint8", mine, tables.address, bob.account.address);
     assert.ok(Number(v) < 52);
     await playOut(id, { 0: bob.account.address });
   });

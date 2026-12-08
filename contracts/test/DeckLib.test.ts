@@ -1,3 +1,4 @@
+import { userDecrypt } from "./helpers/stoneface.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { network } from "hardhat";
@@ -7,7 +8,7 @@ const CHI2_CRIT_51_P001 = 87.97;
 const GAS = 16_000_000n;
 
 void describe("DeckLib", { concurrency: 1 }, async function () {
-  const { fhevm, viem } = await network.create();
+  const { fhevm, viem, networkHelpers } = await network.create();
   const [alice] = await viem.getWalletClients();
   const pc = await viem.getPublicClient();
   const user = alice.account.address;
@@ -22,7 +23,7 @@ void describe("DeckLib", { concurrency: 1 }, async function () {
     const out: number[] = [];
     for (let i = 0; i < n; i++) {
       const handle = await h.read.cards([BigInt(i)]);
-      out.push(Number(await fhevm.helpers.decryptUint8({ euint8: handle, contractAddress: h.address, userAddress: user })));
+      out.push(Number(await userDecrypt({ fhevm, networkHelpers }, "Uint8", handle, h.address, user)));
     }
     return out;
   }

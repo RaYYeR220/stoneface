@@ -33,6 +33,7 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
     uint8 internal constant MAX_SEATS = 6;
     uint8 internal constant NO_SEAT = 255;
     uint32 internal constant MIN_TIMEOUT = 30;
+    uint64 internal constant IDLE_RELEASE = 300; // an untouched seat may be cashed out by anyone after this
     uint32 internal constant MAX_BUY_IN = 1_000_000; // chips; keeps every table total far inside uint32
     uint32 internal constant MAX_TIMEOUT = 600;
 
@@ -102,6 +103,7 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         uint32 handNo;
         Stage stage;
         uint64 deadline;
+        uint64 idleSince; // when the table last went quiet: end of the last hand, or a new seat
         Seat[6] seats;
     }
 
@@ -145,7 +147,6 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
     event Shown(uint256 indexed tableId, uint32 indexed handNo, uint8 seat, uint8 mask);
     event HouseCredited(uint64 chipsAmount);
     event SatOut(uint256 indexed tableId, uint8 seat);
-    event SatIn(uint256 indexed tableId, uint8 seat);
     event Owed(address indexed owner, uint64 chipsAmount);
 
     // ------------------------------------------------------------------ errors
@@ -256,6 +257,7 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         if (ok) {
             s.status = SeatStatus.Active;
             s.stack = s.pendingBuyIn;
+            t.idleSince = uint64(block.timestamp);
         } else {
             _clearSeat(s);
         }
@@ -283,7 +285,12 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         if (seat >= MAX_SEATS) revert BadSeat();
         Seat storage s = t.seats[seat];
         if (s.status != SeatStatus.Active || s.isBot) revert BadSeat();
-        if (msg.sender != s.owner && msg.sender != s.actor) revert NotSeatOwner();
+        // Someone who walked away must not hold the seat forever: once the table has sat idle long
+        // enough, anyone may cash them out. The chips still go to the seat's owner.
+        if (
+            msg.sender != s.owner && msg.sender != s.actor
+                && (t.stage != Stage.Idle || block.timestamp <= t.idleSince + IDLE_RELEASE)
+        ) revert NotSeatOwner();
         if (t.stage != Stage.Idle && _hands[tableId].seats[seat].inHand) {
             s.leaving = true;
         } else {
@@ -420,7 +427,6 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         Seat storage s = t.seats[seat];
         if (msg.sender != s.owner && msg.sender != s.actor) revert NotSeatOwner();
         s.sittingOut = false;
-        emit SatIn(tableId, seat);
     }
 
     /// @notice Pays out cUSDT owed from a cash-out the token refused at the time.
@@ -431,12 +437,6 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         chips.confidentialTransfer(msg.sender, _value(amount));
     }
 
-    /// @notice The house takes back bankroll that no bot seat is using.
-    function houseWithdraw(uint64 chipsAmount) external {
-        if (msg.sender != house) revert NotHouse();
-        houseChips -= chipsAmount;
-        chips.confidentialTransfer(house, _value(chipsAmount));
-    }
 
     /// @notice Reveal your own cards from the hand that just ended. mask: 1 first card, 2 second, 3 both.
     function show(uint256 tableId, uint8 seat, uint8 mask) external {
@@ -459,10 +459,18 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
     function getTable(uint256 tableId)
         external
         view
-        returns (TableConfig memory cfg, address creator, uint8 button, uint32 handNo, Stage stage, uint64 deadline)
+        returns (
+            TableConfig memory cfg,
+            address creator,
+            uint8 button,
+            uint32 handNo,
+            Stage stage,
+            uint64 deadline,
+            uint64 idleSince
+        )
     {
         Table storage t = _table(tableId);
-        return (t.cfg, t.creator, t.button, t.handNo, t.stage, t.deadline);
+        return (t.cfg, t.creator, t.button, t.handNo, t.stage, t.deadline, t.idleSince);
     }
 
     function getSeats(uint256 tableId) external view returns (Seat[6] memory seats) {
@@ -774,6 +782,7 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         Table storage t = _tables[tableId];
         if (t.stage == st) return;
         t.stage = st;
+        if (st == Stage.Idle) t.idleSince = uint64(block.timestamp);
         emit StageChanged(tableId, t.handNo, st);
     }
 

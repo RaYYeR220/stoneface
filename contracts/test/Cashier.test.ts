@@ -1,3 +1,4 @@
+import { userDecrypt } from "./helpers/stoneface.ts";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { network } from "hardhat";
@@ -12,7 +13,7 @@ void describe("Cashier", { concurrency: 1 }, async function () {
   void it("pays 1,000 confidential USDT that only the recipient can read", async function () {
     await cashier.write.faucet([bob.account.address], { gas: 3_000_000n });
     const handle = await cusdt.read.confidentialBalanceOf([bob.account.address]);
-    const bal = await fhevm.helpers.decryptUint64({ euint64: handle, contractAddress: cusdt.address, userAddress: bob.account.address });
+    const bal = await userDecrypt({ fhevm, networkHelpers }, "Uint64", handle, cusdt.address, bob.account.address);
     assert.equal(bal, 1_000_000_000n);
   });
 
@@ -21,7 +22,7 @@ void describe("Cashier", { concurrency: 1 }, async function () {
     await networkHelpers.time.increase(3601);
     await cashier.write.faucet([bob.account.address], { gas: 3_000_000n });
     const handle = await cusdt.read.confidentialBalanceOf([bob.account.address]);
-    const bal = await fhevm.helpers.decryptUint64({ euint64: handle, contractAddress: cusdt.address, userAddress: bob.account.address });
+    const bal = await userDecrypt({ fhevm, networkHelpers }, "Uint64", handle, cusdt.address, bob.account.address);
     assert.equal(bal, 2_000_000_000n);
     void alice;
   });

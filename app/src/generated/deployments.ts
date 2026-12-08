@@ -3,23 +3,23 @@ export const deployments = {
   "sepolia": {
     "network": "sepolia",
     "chainId": 11155111,
-    "deployedAt": "2026-12-08T08:53:26.644Z",
+    "deployedAt": "2026-12-08T10:05:26.672Z",
     "deployer": "0x3f6c5c8636eabf2084ce7133f45efc76b94dfba5",
     "tokens": {
       "usdt": "0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0",
       "cusdt": "0x4E7B06D78965594eB5EF5414c357ca21E1554491"
     },
     "contracts": {
-      "StonefaceTables": "0x590819a61b63599582935e52ef39a60541a3ef7b",
-      "Cashier": "0xca261b3da3b4bfbccb0972ea1791dd5328e1d2ea",
-      "DeckLib": "0xab78d52193878c8195ebb515d69049905f858279",
-      "HandEval": "0x2145417ee4a2c6f2d06115a5c67234f094584415",
-      "BotBrain": "0x9ef495ca125d00e1854e7523bde6a69f67c90e2d",
-      "RulesLib": "0x180f4585a9ac53eea6ad5cbc2fff3297816cc242",
-      "HandCrypto": "0x9efe98af96ea19662485e2b2a96c3977d8f730db"
+      "StonefaceTables": "0x30162331ebacfb27b6810dc75bc9b93da30aed51",
+      "Cashier": "0xc0341a771b1916f8c444b3edc69bbb4092ead6ac",
+      "DeckLib": "0xb1a8d111067edd903484ea9485da3ded8b3f6cf3",
+      "HandEval": "0x8a06447f572d6d6787733ae8583032983ef72090",
+      "BotBrain": "0x86699bcc748b06872f952e96d8deb03048eeefef",
+      "RulesLib": "0xc4d7674a2355ad679572783d9843317d195a1c83",
+      "HandCrypto": "0x5ee24fa2954442b89e63500c0b5c5516037aae71"
     },
-    "startBlock": 12294204,
-    "tables": 8
+    "startBlock": 12294546,
+    "tables": 7
   },
   "localhost": {
     "network": "localhost",

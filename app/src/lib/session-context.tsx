@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { PrivateKeyAccount } from "viem/accounts";
 import { formatEther } from "viem";
 import type { ZamaSDK } from "@zama-fhe/sdk";
-import { publicClient, sessionWallet, type SessionWallet } from "./clients";
+import { fees, publicClient, sessionWallet, type SessionWallet } from "./clients";
 import { sessionAccount } from "./session";
 import { createZamaSdk } from "./zama";
 
@@ -42,12 +42,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return b;
   }, [account]);
 
-  useEffect(() => {
-    void refreshGas();
-    const t = setInterval(() => void refreshGas(), 15_000);
-    return () => clearInterval(t);
-  }, [refreshGas]);
-
   const topUp = useCallback(async () => {
     if (!account) return;
     const res = await fetch("/api/drip", {
@@ -60,6 +54,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (body.hash) await publicClient.waitForTransactionReceipt({ hash: body.hash });
     await refreshGas();
   }, [account, refreshGas]);
+
+  // Keep a playing key topped up: every table move needs 16M gas times the max fee up front, and
+  // the base fee on Sepolia swings by 30x. Keys that were never funded are left alone; they get
+  // gas when they sit down.
+  useEffect(() => {
+    if (!account) return;
+    let busy = false;
+    const tick = async () => {
+      const b = await refreshGas();
+      if (busy || b === 0n) return;
+      const { maxFeePerGas } = await fees();
+      if (b >= 16_000_000n * maxFeePerGas * 2n) return;
+      busy = true;
+      try {
+        await topUp();
+      } catch (e) {
+        console.warn("gas top-up failed", e);
+      } finally {
+        busy = false;
+      }
+    };
+    void tick();
+    const t = setInterval(() => void tick(), 15_000);
+    return () => clearInterval(t);
+  }, [account, refreshGas, topUp]);
 
   const value: SessionState = {
     ready: !!sdk,

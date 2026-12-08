@@ -5,14 +5,15 @@ import { hardhat, sepolia } from "viem/chains";
 
 export const runtime = "nodejs";
 
-// Gas for session keys. Table moves are sent with a 16M gas limit, so a key needs enough for the
-// upfront cost of about thirty of them at the current gas price (a few wei on Sepolia most days).
+// Gas for session keys. Table moves are sent with a 16M gas limit, and a key must hold that limit
+// times the max fee before each one. A drip covers six of those at the current base fee; the app
+// asks again when a key runs low, so the faucet never hands out more than a few hands' worth at once.
 const MIN_DRIP = parseEther(process.env.DRIP_ETH ?? "0.003");
 const TX_GAS = 16_000_000n;
-const TXS = 30n;
+const TXS = 6n;
 const DAY = 86_400_000;
-const PER_IP_PER_DAY = 6;
-const PER_ADDRESS_PER_DAY = 3;
+const PER_IP_PER_DAY = 20;
+const PER_ADDRESS_PER_DAY = 12;
 // Hard ceiling on what one server instance hands out per day, whatever the callers look like.
 const DAILY_CAP = parseEther(process.env.DRIP_DAILY_CAP_ETH ?? "0.25");
 const ipLog = new Map<string, number[]>();
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
   const [balance, block] = await Promise.all([pc.getBalance({ address: address as Address }), pc.getBlock()]);
   // The app sends with maxFeePerGas = 3 x base fee + a 0.002 gwei tip; size the drip for that.
   const gasPrice = (block.baseFeePerGas ?? 1_000_000n) * 3n + 2_000_000n;
-  const need = TX_GAS * gasPrice * 2n * TXS;
+  const need = TX_GAS * gasPrice * TXS;
   const drip = need > MIN_DRIP ? need : MIN_DRIP;
   if (balance >= drip / 3n) return NextResponse.json({ ok: true, skipped: true });
   const today = Math.floor(Date.now() / DAY);

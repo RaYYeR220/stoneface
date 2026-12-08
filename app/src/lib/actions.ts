@@ -2,7 +2,7 @@
 import { encodeAbiParameters, parseAbi, type Address, type Hex } from "viem";
 import type { ZamaSDK } from "@zama-fhe/sdk";
 import { stonefaceTablesAbi, cashierAbi } from "@/generated/abis";
-import { publicClient, type SessionWallet } from "./clients";
+import { fees, publicClient, type SessionWallet } from "./clients";
 import { CASHIER, CHIP_UNIT, CUSDT, TABLES } from "./network";
 
 export enum ActionKind {
@@ -40,6 +40,7 @@ async function send(wallet: SessionWallet, functionName: string, args: readonly 
     functionName,
     args,
     gas,
+    ...(await fees()),
     chain: wallet.chain,
     account: wallet.account!,
   } as never);
@@ -71,6 +72,7 @@ export async function faucet(wallet: SessionWallet, to: Address) {
     functionName: "faucet",
     args: [to],
     gas: 2_000_000n,
+    ...(await fees()),
     chain: wallet.chain,
     account: wallet.account!,
   } as never);
@@ -111,6 +113,7 @@ export async function buyIn(
     args: [TABLES, enc.encryptedValues[0] as Hex, enc.inputProof as Hex, buyInData(tableId, seat, chips, actor, invite)],
     // The token's transfer-and-call (transfer, callback, conditional refund) needs more than 3M on Sepolia.
     gas: 8_000_000n,
+    ...(await fees()),
     chain: ownerWallet.chain,
     account: ownerWallet.account!,
   });

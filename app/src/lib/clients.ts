@@ -9,6 +9,21 @@ const transport = (batch: boolean) =>
 
 export const publicClient = createPublicClient({ chain, transport: transport(true) });
 
+/**
+ * Explicit EIP-1559 fees with a tiny tip. Sepolia blocks are mostly empty, and default estimation
+ * sometimes asks for a 1 gwei tip, which a session key's small gas balance cannot cover at a 16M
+ * gas limit.
+ */
+let feeCache: { at: number; value: { maxFeePerGas: bigint; maxPriorityFeePerGas: bigint } } | null = null;
+export async function fees() {
+  if (feeCache && Date.now() - feeCache.at < 10_000) return feeCache.value;
+  const block = await publicClient.getBlock();
+  const tip = 2_000_000n;
+  const value = { maxFeePerGas: (block.baseFeePerGas ?? 1_000_000n) * 3n + tip, maxPriorityFeePerGas: tip };
+  feeCache = { at: Date.now(), value };
+  return value;
+}
+
 export function sessionWallet(account: Account) {
   return createWalletClient({ account, chain, transport: transport(false) });
 }

@@ -431,10 +431,10 @@ function InviteLink() {
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
   useEffect(() => setUrl(window.location.href), []);
-  if (!url.includes("invite=")) return <p className="text-[13px] text-[var(--ink-3)]">Private table: you need the invite link to sit here.</p>;
+  if (!url.includes("invite=")) return <p className="text-[13px] text-[var(--ink-3)]">Unlisted table: you need its invite link to sit here.</p>;
   return (
     <section className="panel p-5 flex flex-wrap items-center gap-3">
-      <span className="text-[14px] font-medium">Private table.</span>
+      <span className="text-[14px] font-medium">Unlisted table.</span>
       <span className="text-[14px] text-[var(--ink-2)]">Send this link to whoever should sit with you:</span>
       <code className="mono text-[11.5px] text-[var(--ink-3)] truncate max-w-[420px]">{url}</code>
       <button
@@ -549,7 +549,8 @@ function JoinPanel({
       }
       setStep(useOwnWallet ? "Confirm the encrypted buy-in in your wallet" : "Sending your encrypted buy-in");
       // The owner pays the buy-in and receives the cash-out; the session key plays.
-      const invite = new URLSearchParams(window.location.search).get("invite") as Hex | null;
+      const invite = (new URLSearchParams(window.location.hash.slice(1)).get("invite") ??
+        new URLSearchParams(window.location.search).get("invite")) as Hex | null;
       await buyIn(sdk, (useOwnWallet ? extWallet : wallet) as typeof wallet, id, empty, amount, account.address, invite ?? undefined);
       setStep("Network checking the buy-in");
       const s = (await readTable(id)).seats[empty];

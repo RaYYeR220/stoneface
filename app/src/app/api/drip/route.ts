@@ -47,7 +47,9 @@ export async function POST(req: Request) {
   const chain = local ? hardhat : sepolia;
   const rpc = local ? "http://127.0.0.1:8545" : (process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com");
   const pc = createPublicClient({ chain, transport: http(rpc) });
-  const [balance, gasPrice] = await Promise.all([pc.getBalance({ address: address as Address }), pc.getGasPrice()]);
+  const [balance, block] = await Promise.all([pc.getBalance({ address: address as Address }), pc.getBlock()]);
+  // The app sends with maxFeePerGas = 3 x base fee + a 0.002 gwei tip; size the drip for that.
+  const gasPrice = (block.baseFeePerGas ?? 1_000_000n) * 3n + 2_000_000n;
   const need = TX_GAS * gasPrice * 2n * TXS;
   const drip = need > MIN_DRIP ? need : MIN_DRIP;
   if (balance >= drip / 3n) return NextResponse.json({ ok: true, skipped: true });
@@ -56,6 +58,11 @@ export async function POST(req: Request) {
   if (!local && spent.wei + drip > DAILY_CAP) return NextResponse.json({ error: "faucet is dry for today" }, { status: 429 });
   spent.wei += drip;
   const wallet = createWalletClient({ account: privateKeyToAccount(key as `0x${string}`), chain, transport: http(rpc) });
-  const hash = await wallet.sendTransaction({ to: address as Address, value: drip });
+  const hash = await wallet.sendTransaction({
+    to: address as Address,
+    value: drip,
+    maxFeePerGas: gasPrice,
+    maxPriorityFeePerGas: 2_000_000n,
+  });
   return NextResponse.json({ ok: true, hash });
 }

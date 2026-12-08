@@ -57,7 +57,7 @@ export default function NewTable() {
         .find((d) => d?.eventName === "TableCreated");
       const id = (log?.args as { tableId?: bigint } | undefined)?.tableId;
       if (id === undefined) throw new Error("table created, but its id was not found in the receipt");
-      router.push(`/table/${id}?invite=${code as Hex}`);
+      router.push(`/table/${id}#invite=${code as Hex}`);
     } catch (e) {
       setErr(e instanceof Error ? e.message.slice(0, 200) : String(e));
       setBusy(null);
@@ -72,8 +72,9 @@ export default function NewTable() {
           <p className="eyebrow">private table</p>
           <h1 className="mt-3 text-[64px] leading-[0.95] font-medium tracking-[-0.045em]">Play your friends.</h1>
           <p className="mt-5 text-[17px] leading-relaxed text-[var(--ink-2)]">
-            A table with no bots and a random invite code. Only someone with the link can sit; the code is never stored on-chain, only its
-            hash. Same rules: nobody, you included, can see anyone else&apos;s cards.
+            A table with no bots, unlisted in the lobby, with a random invite code in the link you share. The code goes on-chain when
+            someone uses it, so treat the table as unlisted rather than secret. Same rules: nobody, you included, can see anyone
+            else&apos;s cards.
           </p>
         </section>
         <section className="panel p-6 md:p-7 flex flex-wrap items-end gap-8">

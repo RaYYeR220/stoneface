@@ -1,5 +1,5 @@
 "use client";
-import { generatePrivateKey, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
+import { generatePrivateKey, nonceManager, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 import type { Hex } from "viem";
 
 /**
@@ -18,7 +18,9 @@ export function loadSessionKey(): Hex {
 }
 
 export function sessionAccount(): PrivateKeyAccount {
-  return privateKeyToAccount(loadSessionKey());
+  // The nonce manager remembers the last nonce used, so a load-balanced RPC node that trails by a
+  // block cannot hand back a nonce we already spent.
+  return privateKeyToAccount(loadSessionKey(), { nonceManager });
 }
 
 export function forgetSession() {

@@ -1,8 +1,9 @@
 import { createPublicClient, createWalletClient, fallback, http, type Account } from "viem";
 import { NETWORK, RPC_URL, chain } from "./network";
 
-// Public Sepolia endpoints to fall back on if the first one rate-limits or stalls.
-const BACKUPS = NETWORK === "sepolia" ? ["https://sepolia.drpc.org", "https://1rpc.io/sepolia"] : [];
+// Public Sepolia endpoints to fall back on if the first one rate-limits or stalls. Each one answers
+// browsers (CORS) and accepts batched requests, which the table reads rely on.
+const BACKUPS = NETWORK === "sepolia" ? ["https://sepolia.gateway.tenderly.co", "https://rpc.sepolia.ethpandaops.io"] : [];
 
 const transport = (batch: boolean) =>
   fallback([RPC_URL, ...BACKUPS].map((url) => http(url, { batch, retryCount: 2, timeout: 15_000 })));

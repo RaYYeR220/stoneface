@@ -82,7 +82,9 @@ export function TableScreen({ id }: { id: bigint }) {
       });
   }, [view, sdk, wallet, seated, mySeat, yours, refresh]);
 
-  // Settle any seat whose buy-in check is still waiting, so nobody can hold a seat hostage.
+  // Settle any seat whose buy-in check has been left waiting (a closed tab, a reload), so nobody can
+  // hold a seat hostage. The sit-down flow confirms its own seat within ~25 s, so wait well past that
+  // rather than racing it for the same proof.
   const pendingSeat = view?.seats.some((s) => s.status === SeatStatus.Pending) ?? false;
   useEffect(() => {
     if (!pendingSeat || !view || !sdk || !wallet || lock.current) return;
@@ -96,7 +98,7 @@ export function TableScreen({ id }: { id: bigint }) {
           lock.current = false;
           void refresh();
         });
-    }, 8000);
+    }, 45000);
     return () => clearTimeout(t);
   }, [pendingSeat, sdk, wallet]); // eslint-disable-line react-hooks/exhaustive-deps
 

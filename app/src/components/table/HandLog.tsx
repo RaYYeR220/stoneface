@@ -58,23 +58,24 @@ export function HandLog({ tableId, handNo }: { tableId: bigint; handNo: number }
 
   if (!handNo) return null;
   return (
-    <section className="space-y-2">
-      <div className="flex justify-between text-sm">
-        <h3 className="font-medium">Hand #{handNo}</h3>
-        <Link className="underline text-[var(--muted)]" href={`/hand/${tableId}/${handNo}`}>
+    <section className="panel p-5 md:p-6">
+      <div className="flex items-baseline justify-between mb-3">
+        <h3 className="text-[15px] font-medium">Hand #{handNo}, as recorded on-chain</h3>
+        <Link className="link text-[13px]" href={`/hand/${tableId}/${handNo}`}>
           Verify this hand
         </Link>
       </div>
-      <ol className="text-sm space-y-1">
+      <ol className="divide-y divide-[var(--hair)]">
+        {lines.length === 0 ? <li className="py-2 text-[13px] text-[var(--ink-3)]">Nothing yet.</li> : null}
         {lines.map((l) => (
-          <li key={l.key} className="flex justify-between gap-4">
-            <span>{l.text}</span>
+          <li key={l.key} className="py-2 flex justify-between gap-4 text-[14px]">
+            <span className="text-[var(--ink-2)]">{l.text}</span>
             {txUrl(l.tx) ? (
-              <a className="mono text-xs text-[var(--muted)] underline" href={txUrl(l.tx)} target="_blank" rel="noreferrer">
-                {l.tx.slice(0, 10)}
+              <a className="mono text-[11.5px] text-[var(--ink-3)] hover:text-[var(--accent)] shrink-0" href={txUrl(l.tx)} target="_blank" rel="noreferrer">
+                {l.tx.slice(0, 10)} ↗
               </a>
             ) : (
-              <span className="mono text-xs text-[var(--muted)]">{l.tx.slice(0, 10)}</span>
+              <span className="mono text-[11.5px] text-[var(--ink-3)] shrink-0">{l.tx.slice(0, 10)}</span>
             )}
           </li>
         ))}

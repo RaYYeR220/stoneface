@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Hex } from "viem";
-import { categoryName, legalActions, maskScore, scoreCategory } from "@stoneface/engine";
+import { categoryName, legalActions, maskScore, scoreCategory, type HandState } from "@stoneface/engine";
 import { useSession } from "@/lib/session-context";
 import { useTable } from "@/lib/use-table";
 import { useChipBalance, useMyCards } from "@/lib/use-private";
@@ -10,8 +10,8 @@ import { holeHandles, readTable, SeatStatus, Stage, STAGE_LABEL } from "@/lib/ta
 import { crankStep, prove, type CrankOutcome } from "@/lib/crank";
 import { ActionKind, buyIn, faucet, NO_PROOF, tableActions } from "@/lib/actions";
 import { CHIP_UNIT, txUrl } from "@/lib/network";
-import { Card } from "@/components/Card";
-import { Disclaimer } from "@/components/Disclaimer";
+import { Footer, Nav } from "@/components/ui/Brand";
+import { CipherCard, EmptySlot } from "./CipherCard";
 import { HandLog } from "./HandLog";
 
 const CRANKABLE = new Set([
@@ -157,136 +157,247 @@ export function TableScreen({ id }: { id: bigint }) {
     [wallet, mySeat, id, yours, refresh],
   );
 
-  if (!view) return <main className="p-10 text-[var(--muted)]">Loading table {id.toString()}…</main>;
+  if (!view)
+    return (
+      <>
+        <Nav />
+        <main className="mx-auto max-w-[1240px] px-6 py-16 text-[var(--ink-3)]">Reading table {id.toString()} from the chain…</main>
+      </>
+    );
 
   const myStrength =
     myCards && boardCards.length === 5 ? categoryName(scoreCategory(maskScore(boardCards, myCards[0], myCards[1]))) : null;
+  const pot = hand ? hand.seats.reduce((sum, x) => sum + x.committedTotal, 0) : 0;
+  const stageLine =
+    status ??
+    (yours
+      ? yours.proof.kind === 1
+        ? "The network opened the board · your move posts its proof"
+        : "The bots have acted · your move posts their proof"
+      : STAGE_LABEL[view.stage]);
 
   return (
-    <main className="mx-auto max-w-[1200px] px-6 py-8 space-y-6">
-      <header className="flex items-baseline justify-between">
-        <div>
-          <Link href="/play" className="text-sm text-[var(--muted)]">
-            ← Tables
-          </Link>
-          <h1 className="text-3xl font-medium tracking-tight">
-            Table {id.toString()} · {view.cfg.maxSeats} seats · blinds {chips(view.cfg.smallBlind)}/{chips(view.cfg.bigBlind)} cUSDT
-          </h1>
-        </div>
-        <div className="text-right text-sm text-[var(--muted)]">
-          <div>Hand #{view.handNo}</div>
-          <div>{status ?? STAGE_LABEL[view.stage]}</div>
-          {lastTx && txUrl(lastTx) ? (
-            <a className="underline" href={txUrl(lastTx)} target="_blank" rel="noreferrer">
-              last transaction
-            </a>
-          ) : null}
-        </div>
-      </header>
-
-      <section className="hair rounded-[var(--radius)] p-6 space-y-6">
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-[var(--muted)] w-16">Board</span>
-          {[0, 1, 2, 3, 4].map((i) =>
-            i < boardCards.length ? (
-              <Card key={i} card={boardCards[i]} />
-            ) : i < view.board.dealt ? (
-              <Card key={i} handle={view.board.handles[i]} />
-            ) : (
-              <div key={i} className="w-14 h-20 rounded-[var(--radius)] border border-dashed border-[var(--line)]" />
-            ),
-          )}
-          <span className="ml-4 text-sm">
-            Pot {chips(hand ? hand.seats.reduce((s, x) => s + x.committedTotal, 0) : 0)}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          {view.seats.slice(0, view.cfg.maxSeats).map((s, i) => {
-            const hs = hand?.seats[i];
-            const isMe = i === mySeat;
-            const toAct = hand?.toAct === i && (view.stage === Stage.Betting || view.stage === Stage.BotChain);
-            return (
-              <div key={i} className={`hair rounded-[var(--radius)] p-3 space-y-2 ${toAct ? "outline outline-2 outline-[var(--accent)]" : ""}`}>
-                <div className="flex justify-between text-sm">
-                  <span>
-                    Seat {i + 1} {s.isBot ? "· bot" : ""} {isMe ? "· you" : ""} {view.button === i ? "· button" : ""}
-                  </span>
-                  <span className="mono">{s.status === SeatStatus.Empty ? "empty" : chips(hs?.inHand ? hs.stack : s.stack)}</span>
-                </div>
-                {hs?.inHand ? (
-                  <div className="flex gap-2 items-center">
-                    {isMe && myCards ? (
-                      <>
-                        <Card card={myCards[0]} dim={hs.folded} />
-                        <Card card={myCards[1]} dim={hs.folded} />
-                      </>
-                    ) : revealed[i] ? (
-                      <>
-                        <Card card={revealed[i][0]} />
-                        <Card card={revealed[i][1]} />
-                      </>
-                    ) : (
-                      <>
-                        <Card size="sm" handle={allHandles[i]?.[0]} dim={hs.folded} />
-                        <Card size="sm" handle={allHandles[i]?.[1]} dim={hs.folded} />
-                      </>
-                    )}
-                    <span className="text-xs text-[var(--muted)]">
-                      {hs.folded ? "folded" : hs.allIn ? "all-in" : hs.committedStreet ? `bet ${chips(hs.committedStreet)}` : ""}
-                    </span>
-                  </div>
-                ) : null}
-                {s.isBot && hs?.inHand ? <p className="text-xs text-[var(--muted)]">Its cards can be decrypted by no one.</p> : null}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {seated ? (
-        <section className="hair rounded-[var(--radius)] p-6 space-y-4">
-          {myStrength ? <p className="text-sm">You hold: {myStrength}</p> : null}
-          {legal ? (
-            <ActionBar legal={legal} onAct={act} bb={view.cfg.bigBlind} />
-          ) : (
-            <p className="text-sm text-[var(--muted)]">{view.stage === Stage.Idle ? "Waiting for the next hand." : "Not your turn."}</p>
-          )}
-          <div className="flex gap-3 text-sm">
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={autoDeal} onChange={(e) => setAutoDeal(e.target.checked)} /> Deal hands automatically
-            </label>
-            {view.stage === Stage.Idle && view.handNo > 0 && inHand && !view.shown[mySeat] ? (
-              <button className="underline" onClick={() => wallet && tableActions.show(wallet, id, mySeat, 3).then(() => refresh())}>
-                Show my last hand
-              </button>
-            ) : null}
-            <button className="underline" onClick={() => wallet && tableActions.leave(wallet, id, mySeat).then(() => refresh())}>
-              Leave table
-            </button>
-            {view.stage === Stage.Betting && hand?.toAct !== mySeat && Date.now() / 1000 > view.deadline ? (
-              <button className="underline" onClick={() => wallet && tableActions.timeout(wallet, id).then(() => refresh())}>
-                Clock ran out: move them on
-              </button>
+    <>
+      <Nav />
+      <main className="mx-auto max-w-[1240px] px-6 pb-16 space-y-6">
+        <header className="flex flex-wrap items-end justify-between gap-4 pt-2">
+          <div>
+            <Link href="/play" className="eyebrow hover:text-[var(--ink)]">
+              ← all tables
+            </Link>
+            <h1 className="mt-2 text-[40px] leading-none font-medium tracking-[-0.035em]">
+              Table {id.toString()}
+              <span className="text-[var(--ink-3)]">
+                {" "}
+                · {view.cfg.maxSeats === 2 ? "heads-up" : `${view.cfg.maxSeats}-max`} · {chips(view.cfg.smallBlind)}/{chips(view.cfg.bigBlind)} cUSDT
+              </span>
+            </h1>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="chip">
+              <span className="w-[6px] h-[6px] rounded-full bg-[var(--accent)]" /> hand #{view.handNo}
+            </span>
+            {lastTx && txUrl(lastTx) ? (
+              <a className="chip hover:border-[var(--ink)]" href={txUrl(lastTx)} target="_blank" rel="noreferrer">
+                last transaction ↗
+              </a>
             ) : null}
           </div>
-        </section>
-      ) : (
-        <JoinPanel
-          id={id}
-          view={view}
-          onDone={() => {
-            void refresh();
-            void refreshGas();
-          }}
-          topUp={topUp}
-        />
-      )}
+        </header>
 
-      {error ? <p className="text-sm text-[var(--warn)]">{error}</p> : null}
-      <HandLog tableId={id} handNo={view.handNo} />
-      <Disclaimer />
-    </main>
+        <TableOval
+          view={view}
+          hand={hand}
+          mySeat={mySeat}
+          myCards={myCards}
+          revealed={revealed}
+          allHandles={allHandles}
+          boardCards={boardCards}
+          pot={pot}
+          stageLine={stageLine}
+          decrypting={!!handles && !myCards && seated && inHand}
+        />
+
+        {seated ? (
+          <section className="panel p-5 md:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[15px] text-[var(--ink-2)]">
+                {legal ? "Your move." : view.stage === Stage.Idle ? "Between hands." : "Waiting on the table."}
+                {myStrength ? <span className="text-[var(--ink)]"> You hold {myStrength.toLowerCase()}.</span> : null}
+              </p>
+              <div className="flex flex-wrap items-center gap-4 text-[13px] text-[var(--ink-2)]">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={autoDeal} onChange={(e) => setAutoDeal(e.target.checked)} /> deal automatically
+                </label>
+                {view.stage === Stage.Idle && view.handNo > 0 && inHand && !view.shown[mySeat] ? (
+                  <button className="link" onClick={() => wallet && tableActions.show(wallet, id, mySeat, 3).then(() => refresh())}>
+                    Show my last hand
+                  </button>
+                ) : null}
+                {view.stage === Stage.Betting && hand?.toAct !== mySeat && Date.now() / 1000 > view.deadline ? (
+                  <button className="link" onClick={() => wallet && tableActions.timeout(wallet, id).then(() => refresh())}>
+                    Their clock ran out: move on
+                  </button>
+                ) : null}
+                <button className="link" onClick={() => wallet && tableActions.leave(wallet, id, mySeat).then(() => refresh())}>
+                  Leave and cash out
+                </button>
+              </div>
+            </div>
+            {legal ? <ActionBar legal={legal} onAct={act} bb={view.cfg.bigBlind} busy={!!status} /> : null}
+          </section>
+        ) : (
+          <JoinPanel
+            id={id}
+            view={view}
+            onDone={() => {
+              void refresh();
+              void refreshGas();
+            }}
+            topUp={topUp}
+          />
+        )}
+
+        {error ? <p className="text-[13px] text-[var(--warn)]">{error}</p> : null}
+        <HandLog tableId={id} handNo={view.handNo} />
+      </main>
+      <Footer />
+    </>
+  );
+}
+
+const SEAT_ANGLE = (k: number, n: number) => 90 + (k * 360) / n; // you sit at the bottom
+
+function TableOval({
+  view,
+  hand,
+  mySeat,
+  myCards,
+  revealed,
+  allHandles,
+  boardCards,
+  pot,
+  stageLine,
+  decrypting,
+}: {
+  view: NonNullable<ReturnType<typeof useTable>["view"]>;
+  hand: HandState | null;
+  mySeat: number;
+  myCards: [number, number] | null;
+  revealed: Record<number, [number, number]>;
+  allHandles: Array<[Hex, Hex]>;
+  boardCards: number[];
+  pot: number;
+  stageLine: string;
+  decrypting: boolean;
+}) {
+  const n = view.cfg.maxSeats;
+  const anchor = mySeat >= 0 ? mySeat : 0;
+  return (
+    <section className="relative w-full h-[620px] md:h-[600px] overflow-visible" aria-label="The table">
+      <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+        <ellipse cx="500" cy="300" rx="430" ry="250" fill="none" stroke="rgba(21,20,15,.24)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        <ellipse cx="500" cy="300" rx="387" ry="218" fill="none" stroke="rgba(21,20,15,.13)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: "radial-gradient(45% 40% at 50% 50%, var(--ground-hi) 0%, rgba(247,246,242,0) 70%)" }}
+      />
+
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-4">
+        <div className="flex gap-[10px]">
+          {[0, 1, 2, 3, 4].map((i) =>
+            i < boardCards.length ? (
+              <CipherCard key={i} card={boardCards[i]} handle={view.board.handles[i]} width={54} />
+            ) : i < view.board.dealt ? (
+              <CipherCard key={i} handle={view.board.handles[i]} width={54} ring />
+            ) : (
+              <EmptySlot key={i} width={54} />
+            ),
+          )}
+        </div>
+        <div className="text-center">
+          <div className="text-[14px] font-medium">{stageLine}</div>
+          <div className="mono text-[11px] text-[var(--ink-3)] mt-1">
+            pot {chips(pot)} cUSDT ·{" "}
+            {view.board.dealt === 0 ? "no board card exists yet" : `${boardCards.length} of 5 board cards public`}
+          </div>
+        </div>
+      </div>
+
+      {view.seats.slice(0, n).map((s, i) => {
+        const k = (i - anchor + n) % n;
+        const a = (SEAT_ANGLE(k, n) * Math.PI) / 180;
+        const x = 50 + 43 * Math.cos(a);
+        const y = 50 + 41.6 * Math.sin(a);
+        const hs = hand?.seats[i];
+        const isMe = i === mySeat;
+        const toAct = !!hand && hand.toAct === i && (view.stage === Stage.Betting || view.stage === Stage.BotChain || view.stage === Stage.AwaitBots);
+        const empty = s.status === SeatStatus.Empty;
+        const cards = isMe && myCards ? myCards : revealed[i] ?? null;
+        const top = Math.sin(a) < -0.2;
+        const label = empty ? `Seat ${i + 1} · open` : isMe ? `You · seat ${i + 1}` : `Seat ${i + 1} · ${s.isBot ? "bot" : "player"}`;
+        const status = !hs?.inHand
+          ? empty
+            ? ""
+            : "sitting out"
+          : hs.folded
+            ? "folded"
+            : hs.allIn
+              ? "all-in"
+              : hs.committedStreet
+                ? `bet ${chips(hs.committedStreet)}`
+                : view.button === i
+                  ? "dealer"
+                  : "";
+        return (
+          <div
+            key={i}
+            className={`absolute -translate-x-1/2 -translate-y-1/2 flex ${top ? "flex-col-reverse" : "flex-col"} items-center gap-2`}
+            style={{ left: `${x}%`, top: `${y}%` }}
+          >
+            {hs?.inHand ? (
+              <div className="flex gap-[6px]">
+                <CipherCard
+                  card={cards ? cards[0] : null}
+                  handle={allHandles[i]?.[0]}
+                  width={isMe ? 58 : 44}
+                  dim={hs.folded}
+                  ring={isMe && decrypting}
+                  title={isMe ? "Your card: decrypted on this device only" : s.isBot ? "Bot card: decryptable by no one" : "Sealed: only its owner can read it"}
+                />
+                <CipherCard
+                  card={cards ? cards[1] : null}
+                  handle={allHandles[i]?.[1]}
+                  width={isMe ? 58 : 44}
+                  dim={hs.folded}
+                  ring={isMe && decrypting}
+                />
+              </div>
+            ) : (
+              <div style={{ height: 56 }} />
+            )}
+            <div className="flex flex-col items-center gap-1">
+              <span
+                className={`h-[28px] px-3 inline-flex items-center rounded-full text-[12.5px] font-medium ${
+                  isMe
+                    ? "bg-[var(--accent)] text-white"
+                    : `bg-[var(--ground)] border ${toAct ? "border-[var(--accent)] text-[var(--accent)]" : "border-[var(--hair-2)] text-[var(--ink-2)]"}`
+                }`}
+              >
+                {label}
+                {!empty ? <span className="mono ml-2 opacity-80">{chips(hs?.inHand ? hs.stack : s.stack)}</span> : null}
+              </span>
+              {status || toAct ? (
+                <span className={`mono text-[11px] ${toAct ? "text-[var(--accent)]" : "text-[var(--ink-3)]"}`}>
+                  {toAct ? (s.isBot ? "deciding blind" : isMe ? "your turn" : "to act") : status}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        );
+      })}
+    </section>
   );
 }
 
@@ -294,31 +405,36 @@ function ActionBar({
   legal,
   onAct,
   bb,
+  busy,
 }: {
   legal: ReturnType<typeof legalActions>;
   onAct: (k: ActionKind, raiseTo?: number) => void;
   bb: number;
+  busy: boolean;
 }) {
   const [size, setSize] = useState(legal.minRaiseTo);
   useEffect(() => setSize(legal.minRaiseTo), [legal.minRaiseTo]);
+  const allIn = size >= legal.maxRaiseTo;
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <button className="hair px-4 py-2 rounded-[var(--radius)]" onClick={() => onAct(ActionKind.Fold)}>
+      <button disabled={busy} className="btn-ghost" onClick={() => onAct(ActionKind.Fold)}>
         Fold
       </button>
       {legal.canCheck ? (
-        <button className="hair px-4 py-2 rounded-[var(--radius)]" onClick={() => onAct(ActionKind.Check)}>
+        <button disabled={busy} className="btn-ghost" onClick={() => onAct(ActionKind.Check)}>
           Check
         </button>
       ) : null}
       {legal.canCall ? (
-        <button className="hair px-4 py-2 rounded-[var(--radius)]" onClick={() => onAct(ActionKind.Call)}>
-          Call {chips(legal.callAmount)}
+        <button disabled={busy} className="btn-ghost" onClick={() => onAct(ActionKind.Call)}>
+          Call <span className="mono ml-2 text-[13px]">{chips(legal.callAmount)}</span>
         </button>
       ) : null}
       {legal.canRaise ? (
-        <>
+        <div className="flex items-center gap-3 ml-auto">
           <input
+            aria-label="Raise size"
+            className="w-[180px]"
             type="range"
             min={legal.minRaiseTo}
             max={legal.maxRaiseTo}
@@ -326,10 +442,10 @@ function ActionBar({
             value={size}
             onChange={(e) => setSize(Number(e.target.value))}
           />
-          <button className="px-4 py-2 rounded-[var(--radius)] bg-[var(--accent)] text-white" onClick={() => onAct(ActionKind.Raise, size)}>
-            {size >= legal.maxRaiseTo ? "All-in" : "Raise to"} {chips(size)}
+          <button disabled={busy} className="btn" onClick={() => onAct(ActionKind.Raise, size)}>
+            {allIn ? "All-in" : legal.canCheck ? "Bet" : "Raise to"} <span className="mono text-[13px]">{chips(size)}</span>
           </button>
-        </>
+        </div>
       ) : null}
     </div>
   );
@@ -387,33 +503,40 @@ function JoinPanel({
   };
 
   return (
-    <section className="hair rounded-[var(--radius)] p-6 space-y-3">
-      <h2 className="text-xl">Sit down</h2>
-      {empty < 0 ? (
-        <p className="text-sm text-[var(--muted)]">This table is full.</p>
-      ) : (
-        <>
-          <p className="text-sm text-[var(--muted)]">
-            A session key in this browser plays for you, so there are no wallet popups. Test ETH and test cUSDT are handed out
-            automatically. Your chip balance: {balance === null ? "…" : chips(Number(balance / CHIP_UNIT))} (encrypted on-chain, decrypted here).
+    <section className="panel p-6 md:p-7 grid md:grid-cols-[1fr_auto] gap-6 items-center">
+      <div className="space-y-2">
+        <h2 className="text-[26px] font-medium tracking-[-0.03em]">Sit down</h2>
+        {empty < 0 ? (
+          <p className="text-[15px] text-[var(--ink-2)]">This table is full. Pick another one from the lobby.</p>
+        ) : (
+          <p className="text-[15px] leading-relaxed text-[var(--ink-2)] max-w-[620px]">
+            A session key in this browser plays for you, so there are no wallet popups. Test ETH for gas and 1,000 test cUSDT come
+            automatically. Your chip balance is encrypted on-chain and decrypted only here:{" "}
+            <span className="mono text-[var(--ink)]">{balance === null ? "…" : `${chips(Number(balance / CHIP_UNIT))} cUSDT`}</span>
           </p>
-          <div className="flex items-center gap-3">
+        )}
+        {err ? <p className="text-[13px] text-[var(--warn)]">{err}</p> : null}
+      </div>
+      {empty >= 0 ? (
+        <div className="flex flex-col gap-3 md:items-end">
+          <label className="flex items-center gap-3 text-[13px] text-[var(--ink-2)]">
+            buy-in
             <input
               type="range"
+              className="w-[180px]"
               min={view.cfg.minBuyIn}
               max={view.cfg.maxBuyIn}
               step={view.cfg.bigBlind}
               value={amount}
               onChange={(e) => setAmount(Number(e.target.value))}
             />
-            <span className="mono">{chips(amount)} cUSDT</span>
-            <button disabled={!!step} className="px-4 py-2 rounded-[var(--radius)] bg-[var(--accent)] text-white disabled:opacity-50" onClick={sit}>
-              {step ?? `Sit in seat ${empty + 1}`}
-            </button>
-          </div>
-        </>
-      )}
-      {err ? <p className="text-sm text-[var(--warn)]">{err}</p> : null}
+            <span className="mono text-[var(--ink)]">{chips(amount)} cUSDT</span>
+          </label>
+          <button disabled={!!step} className="btn" onClick={sit}>
+            {step ?? `Sit in seat ${empty + 1}`} {!step ? <span className="arr">→</span> : null}
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }

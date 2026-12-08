@@ -15,15 +15,17 @@
 - **/fairness** shows the distribution of every board card the network has opened on this deployment, next to the measured numbers below.
 - Contracts are verified on Etherscan and Sourcify:
 
+<!-- num:contracts -->
 | Contract | Sepolia address |
 |---|---|
-| StonefaceTables | [0xaa3c8c2979a74ff57833061c63cfafca992c71b7](https://sepolia.etherscan.io/address/0xaa3c8c2979a74ff57833061c63cfafca992c71b7#code) |
-| HandCrypto | [0x91317f4b3bc7f1f2be617a35a53f50af5a126e39](https://sepolia.etherscan.io/address/0x91317f4b3bc7f1f2be617a35a53f50af5a126e39#code) |
-| DeckLib | [0xca6ce410e266a05c51ac759957a3c6e0cd48c7b4](https://sepolia.etherscan.io/address/0xca6ce410e266a05c51ac759957a3c6e0cd48c7b4#code) |
-| HandEval | [0x34053e98dd9c6a08c0cc0c510da3f60c7f5f70e8](https://sepolia.etherscan.io/address/0x34053e98dd9c6a08c0cc0c510da3f60c7f5f70e8#code) |
-| BotBrain | [0x3cfc1305c94a3ad10cedad180cb4ee3abeb8355e](https://sepolia.etherscan.io/address/0x3cfc1305c94a3ad10cedad180cb4ee3abeb8355e#code) |
-| RulesLib | [0x5b5340449fd80e49f703b73bfbd9462bb778111c](https://sepolia.etherscan.io/address/0x5b5340449fd80e49f703b73bfbd9462bb778111c#code) |
-| Cashier | [0xe6f46c219a6b029e347644e2fa7ab25fde757811](https://sepolia.etherscan.io/address/0xe6f46c219a6b029e347644e2fa7ab25fde757811#code) |
+| StonefaceTables | [0x30162331ebacfb27b6810dc75bc9b93da30aed51](https://sepolia.etherscan.io/address/0x30162331ebacfb27b6810dc75bc9b93da30aed51#code) |
+| HandCrypto | [0x5ee24fa2954442b89e63500c0b5c5516037aae71](https://sepolia.etherscan.io/address/0x5ee24fa2954442b89e63500c0b5c5516037aae71#code) |
+| DeckLib | [0xb1a8d111067edd903484ea9485da3ded8b3f6cf3](https://sepolia.etherscan.io/address/0xb1a8d111067edd903484ea9485da3ded8b3f6cf3#code) |
+| HandEval | [0x8a06447f572d6d6787733ae8583032983ef72090](https://sepolia.etherscan.io/address/0x8a06447f572d6d6787733ae8583032983ef72090#code) |
+| BotBrain | [0x86699bcc748b06872f952e96d8deb03048eeefef](https://sepolia.etherscan.io/address/0x86699bcc748b06872f952e96d8deb03048eeefef#code) |
+| RulesLib | [0xc4d7674a2355ad679572783d9843317d195a1c83](https://sepolia.etherscan.io/address/0xc4d7674a2355ad679572783d9843317d195a1c83#code) |
+| Cashier | [0xc0341a771b1916f8c444b3edc69bbb4092ead6ac](https://sepolia.etherscan.io/address/0xc0341a771b1916f8c444b3edc69bbb4092ead6ac#code) |
+<!-- /num -->
 
 Chips are Zama's Sepolia cUSDT test token, `0x4E7B06D78965594eB5EF5414c357ca21E1554491` (ERC-7984).
 

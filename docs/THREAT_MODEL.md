@@ -46,6 +46,12 @@ Each card is uniform over the cards not yet dealt. The draw maps a 26-bit random
 - Bot decisions are replayed through the plaintext betting rules, which remain the authority on chips. A decision the rules would not accept is softened (raise to call, call to check, check to fold) instead of stalling the table.
 - Buy-ins are encrypted transfers. The table learns only whether the amount matched the requested buy-in; if not, the token refunds the transfer and the seat is freed.
 - Anyone can push a hand forward (`advance`, proofs) and anyone can run out an absent player's clock (`timeout`). No step depends on a particular server.
+- **Show** checks who held the seat in that hand, recorded when the hand started, not who sits there now. Someone who takes a freed seat cannot open the previous player's cards.
+- Only a seated player can start a hand. A player whose clock runs out sits out of later hands until they act or press "deal me in", so an absent player is not dealt in to lose blinds forever. Once a table has been idle for five minutes, anyone may cash out a seat whose player walked away; the chips go to that player's own address, never to the caller.
+- Cashing out never blocks a table. If the token refuses a transfer, the chips are recorded as owed and the player withdraws them later.
+- A move that carries a proof somebody else already posted still goes through: the stale proof is skipped, not replayed.
+- Buy-ins are capped at 1,000,000 chips, so no table total can overflow.
+- Each transaction stays inside the network's FHE budget (20M HCU): cards are dealt in batches sized by their measured cost, and bot strengths and showdown scores are capped per transaction. A long step simply continues in the next call.
 
 ## Honest limits
 
@@ -55,5 +61,7 @@ Each card is uniform over the cards not yet dealt. The draw maps a 26-bit random
 - **Timing and sizing leak what they leak at any table.** How fast you act and how much you bet are public, as they are in live poker.
 - **Showdown category.** Revealing the winner's cards also reveals the winning category. Losing hands reveal nothing, but in a two-player showdown the loser is known to hold a hand that lost to the shown one.
 - **Test token observers.** The Sepolia cUSDT test token supports compliance observers who can decrypt balances. That is a property of the token, not of the table, and it never touches cards.
+- **Unlisted tables are not secret.** The invite code is checked against a hash, but the code itself travels in calldata when someone sits down with it, so anyone watching the chain can reuse it. The link keeps the code in the URL fragment so it never reaches a server log.
+- **The house bankroll has no withdrawal path.** It is test cUSDT that funds bot seats, and a second deposit cannot start while one is waiting for its check.
 - **Relayer liveness.** Encryption and decryption go through the network's relayer. If it is down, hands pause in a waiting stage and resume when it returns; nothing is lost and nothing can be forced.
 - **Not audited.** This project is not audited, endorsed or operated by Zama. Use at your own risk.

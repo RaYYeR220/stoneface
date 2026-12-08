@@ -21,6 +21,10 @@ Every public statement about Stoneface, tagged by how it is backed:
 | Betting, side pots and odd-chip splits follow no-limit rules, and chips are conserved | REPRODUCIBLE | `packages/engine/test/rules.test.ts` (10,000 random hands); `PokerRules.test.ts` (300 replayed hands); `Seats.test.ts` › chip conservation |
 | Buy-ins are encrypted; a mismatched buy-in is refunded and frees the seat | REPRODUCIBLE | `Seats.test.ts` › "a buy-in that does not match frees the seat and the token refunds it" |
 | No admin path to any card | BY DESIGN | `StonefaceTables.sol` has no owner functions over hands; the house address can only fund bot seats |
+| Only the player who held cards in a hand can show them, even after leaving the seat | REPRODUCIBLE | `Seats.test.ts` › "a new occupant cannot show the previous player's cards" (the show check reads who sat there in that hand, not who sits there now) |
+| A player who walks away cannot freeze a table | REPRODUCIBLE | `Seats.test.ts` › "a player who times out sits out until they come back" and "a seat left idle can be cashed out by anyone, to its owner" |
+| Only seated players start hands | REPRODUCIBLE | `Seats.test.ts` › "only seated players can start a hand" (nobody can deal an absent player into hands to bleed their blinds) |
+| Every step fits the network's per-transaction FHE limits | BY DESIGN + VERIFIED-LIVE | `HandCrypto.sol` budgets each transaction by measured HCU (cards), and caps bot strengths at 4 and showdown scores at 2 per transaction; six-seat hands with five bots run on Sepolia |
 | Contracts deployed on Sepolia are the code in this repository | VERIFIED-LIVE | Etherscan + Sourcify verification, addresses in [JUDGES.md](JUDGES.md) |
 | No server runs the game | BY DESIGN | every step is a permissionless call (`advance`, `applyBots`, `revealBoard`, `settleShowdown`, `timeout`); the only server code is the test-ETH faucet (`app/src/app/api/drip/route.ts`) |
 
@@ -31,4 +35,5 @@ Every public statement about Stoneface, tagged by how it is backed:
 - **Not a strong bot.** The bot's policy is simple, public and exploitable. Its cards are hidden; its strategy is not.
 - **Not hidden betting.** Stacks, bets, timing and the winner's cards are public, as at any table.
 - **Not mainnet.** Sepolia, with test tokens only.
+- **Not secret invites.** An unlisted table's invite code travels in calldata when someone uses it, so anyone watching the chain can reuse it afterwards. The table is unlisted, not private.
 - **Not independent of the network.** Encryption and decryption depend on Zama's relayer and threshold KMS on Sepolia; if the relayer is down, hands wait.

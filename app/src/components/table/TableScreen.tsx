@@ -47,6 +47,9 @@ export function TableScreen({ id }: { id: bigint }) {
   const [lastTx, setLastTx] = useState<Hex | null>(null);
   const [autoDeal, setAutoDeal] = useState(true);
   const lock = useRef(false);
+  // Consecutive failures of the same crank step. Any browser at the table may push a step, so a
+  // step that loses a race to another one simply reverts; only a step that keeps failing is news.
+  const crankFails = useRef<{ key: string; n: number }>({ key: "", n: 0 });
 
   useEffect(() => {
     if (heldProof && !yours) setYours(null);
@@ -58,13 +61,20 @@ export function TableScreen({ id }: { id: bigint }) {
     if (!CRANKABLE.has(view.stage)) return;
     lock.current = true;
     setStatus(STAGE_LABEL[view.stage]);
+    const step = `${view.handNo}:${pendingKey(view)}`;
     crankStep(sdk, wallet, view, mySeat)
       .then((out) => {
         if (out.kind === "yours") setYours({ ...out, key: pendingKey(view) });
         if (out.kind === "progressed") setLastTx(out.tx);
+        crankFails.current = { key: "", n: 0 };
         setError(null);
       })
-      .catch((e) => setError(short(e)))
+      .catch((e) => {
+        const f = crankFails.current;
+        crankFails.current = { key: step, n: f.key === step ? f.n + 1 : 1 };
+        if (crankFails.current.n >= 3) setError(short(e));
+        else console.warn("crank step lost a race, retrying", e);
+      })
       .finally(() => {
         lock.current = false;
         setStatus(null);

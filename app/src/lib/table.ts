@@ -1,6 +1,6 @@
 import type { Address, Hex } from "viem";
 import type { HandState } from "@stoneface/engine";
-import { publicClient } from "./clients";
+import { blockFloor, publicClient } from "./clients";
 import { stonefaceTablesAbi } from "@/generated/abis";
 import { TABLES } from "./network";
 
@@ -85,8 +85,8 @@ export interface TableView {
   block: bigint;
 }
 
-const read = <T>(functionName: string, args: readonly unknown[]) =>
-  publicClient.readContract({ address: TABLES, abi: stonefaceTablesAbi, functionName, args } as never) as Promise<T>;
+const read = <T>(functionName: string, args: readonly unknown[], blockNumber?: bigint) =>
+  publicClient.readContract({ address: TABLES, abi: stonefaceTablesAbi, functionName, args, blockNumber } as never) as Promise<T>;
 
 /** Seconds a table must sit quiet before anyone may cash out a seat whose player walked away. */
 export const IDLE_RELEASE = 300;
@@ -136,13 +136,15 @@ function toHand(h: any): HandState {
 }
 
 export async function readTable(id: bigint): Promise<TableView> {
-  const [t, seats, hand, board, progress, block] = await Promise.all([
-    read<any>("getTable", [id]),
-    read<any[]>("getSeats", [id]),
-    read<any>("getHand", [id]),
-    read<any>("getBoard", [id]),
-    read<any>("getProgress", [id]),
-    publicClient.getBlockNumber(),
+  // One consistent snapshot, never older than our own last transaction (see blockFloor).
+  const head = await publicClient.getBlockNumber({ cacheTime: 0 });
+  const block = head > blockFloor() ? head : blockFloor();
+  const [t, seats, hand, board, progress] = await Promise.all([
+    read<any>("getTable", [id], block),
+    read<any[]>("getSeats", [id], block),
+    read<any>("getHand", [id], block),
+    read<any>("getBoard", [id], block),
+    read<any>("getProgress", [id], block),
   ]);
   const pending = progress[0] as Hex[];
   const chain = [progress[1], progress[2]];

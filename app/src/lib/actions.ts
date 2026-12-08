@@ -2,7 +2,7 @@
 import { encodeAbiParameters, parseAbi, type Address, type Hex } from "viem";
 import type { ZamaSDK } from "@zama-fhe/sdk";
 import { stonefaceTablesAbi, cashierAbi } from "@/generated/abis";
-import { fees, publicClient, type SessionWallet } from "./clients";
+import { fees, mined, publicClient, type SessionWallet } from "./clients";
 import { CASHIER, CHIP_UNIT, CUSDT, TABLES } from "./network";
 
 export enum ActionKind {
@@ -44,7 +44,7 @@ async function send(wallet: SessionWallet, functionName: string, args: readonly 
     chain: wallet.chain,
     account: wallet.account!,
   } as never);
-  const rc = await publicClient.waitForTransactionReceipt({ hash });
+  const rc = await mined(hash);
   if (rc.status !== "success") throw new Error(`${functionName} failed (${hash})`);
   return hash;
 }
@@ -77,7 +77,7 @@ export async function faucet(wallet: SessionWallet, to: Address) {
     chain: wallet.chain,
     account: wallet.account!,
   } as never);
-  await publicClient.waitForTransactionReceipt({ hash });
+  await mined(hash);
   return hash;
 }
 
@@ -118,7 +118,7 @@ export async function buyIn(
     chain: ownerWallet.chain,
     account: ownerWallet.account!,
   });
-  await publicClient.waitForTransactionReceipt({ hash });
+  await mined(hash);
   return hash;
 }
 

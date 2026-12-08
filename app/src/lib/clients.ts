@@ -10,6 +10,26 @@ const transport = (batch: boolean) =>
 export const publicClient = createPublicClient({ chain, transport: transport(true) });
 
 /**
+ * Read-your-writes. The public RPC URLs are load-balanced over nodes that can trail each other by a
+ * block or two, so a read right after our own transaction can come back from before it. Every
+ * receipt we wait for raises this floor, and table reads are pinned to a block at or above it.
+ */
+let floor = 0n;
+export function noteBlock(n: bigint) {
+  if (n > floor) floor = n;
+}
+export function blockFloor() {
+  return floor;
+}
+
+/** Waits for a transaction and raises the read floor to its block. */
+export async function mined(hash: `0x${string}`) {
+  const rc = await publicClient.waitForTransactionReceipt({ hash });
+  noteBlock(rc.blockNumber);
+  return rc;
+}
+
+/**
  * Explicit EIP-1559 fees with a tiny tip. Sepolia blocks are mostly empty, and default estimation
  * sometimes asks for a 1 gwei tip, which a session key's small gas balance cannot cover at a 16M
  * gas limit.

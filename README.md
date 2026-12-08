@@ -8,7 +8,7 @@
 
 > This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
-**Play:** https://stoneface-poker.vercel.app · **Review in five minutes:** [JUDGES.md](JUDGES.md) · **Claims and evidence:** [CLAIMS.md](CLAIMS.md)
+**Play:** https://stoneface-poker.vercel.app · **Review in five minutes:** [JUDGES.md](JUDGES.md) · **Hands played on Sepolia, every transaction:** [PROOF.md](PROOF.md) · **Claims and evidence:** [CLAIMS.md](CLAIMS.md)
 
 In 2008 the Kahnawake Gaming Commission found that an insider at UltimateBet had used a "superuser" account that showed him every player's hole cards. It later put the losses at $22.1 million. An online poker room is a server that sees every card; you have to trust whoever runs it.
 
@@ -20,6 +20,8 @@ Stoneface is a poker room with no one to trust. It runs on Ethereum Sepolia with
 - **Empty seats are bots that play blind.** A bot's cards are granted to no account at all. It reads its own hand under encryption and only its move is ever decrypted.
 - **Chips are confidential.** You buy in with Zama's ERC-7984 cUSDT test token; your balance stays encrypted, while stacks and bets are public, as at any table.
 - **No popups, no install.** A session key in your browser plays for you; test ETH and test chips are handed out automatically.
+- **Two to six seats.** Heads-up against one bot, short-handed, a full six-max ring with five bots, or an unlisted table you open for friends with an invite link.
+- **Nobody can freeze a table.** Anyone can move an absent player on when their clock runs out; a player who keeps timing out sits out; a seat left idle for five minutes can be cashed out by anyone, with the chips going back to its owner.
 
 ## Who can see what
 

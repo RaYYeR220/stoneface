@@ -586,7 +586,7 @@ function JoinPanel({
     <section className="panel p-6 md:p-7 grid md:grid-cols-[1fr_auto] gap-6 items-center">
       <div className="space-y-2">
         <h2 className="text-[26px] font-medium tracking-[-0.03em]">Sit down</h2>
-        {empty < 0 ? (
+        {empty < 0 && !step ? (
           <p className="text-[15px] text-[var(--ink-2)]">This table is full. Pick another one from the lobby.</p>
         ) : (
           <p className="text-[15px] leading-relaxed text-[var(--ink-2)] max-w-[620px]">
@@ -625,7 +625,7 @@ function JoinPanel({
         ) : null}
         {err ? <p className="text-[13px] text-[var(--warn)]">{err}</p> : null}
       </div>
-      {empty >= 0 ? (
+      {empty >= 0 || step ? (
         <div className="flex flex-col gap-3 md:items-end">
           <label className="flex items-center gap-3 text-[13px] text-[var(--ink-2)]">
             buy-in

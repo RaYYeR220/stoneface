@@ -4,7 +4,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const b = JSON.parse(readFileSync(new URL("../results/bench.json", import.meta.url), "utf8"));
 const dep = JSON.parse(readFileSync(new URL("../contracts/deployments/sepolia.json", import.meta.url), "utf8"));
-const scan = (a) => `[${a}](https://sepolia.etherscan.io/address/${a}#code)`;
+const scan = (a) =>
+  `[${a}](https://sepolia.etherscan.io/address/${a}#code) · [Sourcify](https://sourcify.dev/server/repo-ui/11155111/${a})`;
 const ORDER = ["StonefaceTables", "HandCrypto", "DeckLib", "HandEval", "BotBrain", "RulesLib", "Cashier"];
 const n = (x) => Number(x).toLocaleString("en-US");
 const m = (x) => `${(x / 1e6).toFixed(2)}M`;

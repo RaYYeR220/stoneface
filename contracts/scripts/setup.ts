@@ -33,14 +33,14 @@ if (process.env.SKIP_HOUSE !== "1") {
       abi: wrapper,
       functionName: "confidentialTransferAndCall",
       args: [dep.contracts.StonefaceTables, enc.handle, enc.inputProof, data],
-      gas: 3_000_000n,
+      gas: 8_000_000n,
     }),
   );
   console.log("deposit tx", rc.transactionHash);
   const [, ok] = await tables.read.houseDeposit();
   const p = await fhe.prove([ok]);
   console.log("deposit ok", p.values);
-  const rc2 = await wait(await tables.write.confirmHouseDeposit([p.cleartexts, p.proof], { gas: 1_000_000n }));
+  const rc2 = await wait(await tables.write.confirmHouseDeposit([p.cleartexts, p.proof], { gas: 3_000_000n }));
   console.log("confirm tx", rc2.transactionHash, "house chips", await tables.read.houseChips());
 }
 

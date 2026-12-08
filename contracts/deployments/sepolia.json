@@ -16,5 +16,6 @@
     "RulesLib": "0x5b5340449fd80e49f703b73bfbd9462bb778111c",
     "HandCrypto": "0x91317f4b3bc7f1f2be617a35a53f50af5a126e39"
   },
-  "startBlock": 12293963
+  "startBlock": 12293963,
+  "tables": 3
 }

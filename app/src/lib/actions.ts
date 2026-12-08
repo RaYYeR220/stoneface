@@ -108,7 +108,8 @@ export async function buyIn(
     abi: cusdtAbi,
     functionName: "confidentialTransferAndCall",
     args: [TABLES, enc.encryptedValues[0] as Hex, enc.inputProof as Hex, buyInData(tableId, seat, chips, actor, invite)],
-    gas: 3_000_000n,
+    // The token's transfer-and-call (transfer, callback, conditional refund) needs more than 3M on Sepolia.
+    gas: 8_000_000n,
     chain: ownerWallet.chain,
     account: ownerWallet.account!,
   });

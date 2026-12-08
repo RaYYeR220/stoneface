@@ -60,7 +60,8 @@ export const tableActions = {
     send(w, "act", [id, seat, a, raiseTo, proof]),
   timeout: (w: SessionWallet, id: bigint) => send(w, "timeout", [id]),
   show: (w: SessionWallet, id: bigint, seat: number, mask: number) => send(w, "show", [id, seat, mask], 1_000_000n),
-  leave: (w: SessionWallet, id: bigint, seat: number) => send(w, "leave", [id, seat], 2_000_000n),
+  // Leaving between hands pays out with a confidential transfer, which costs well over 1M gas.
+  leave: (w: SessionWallet, id: bigint, seat: number) => send(w, "leave", [id, seat], 5_000_000n),
   sitIn: (w: SessionWallet, id: bigint, seat: number) => send(w, "sitIn", [id, seat], 500_000n),
   createTable: (w: SessionWallet, cfg: unknown) => send(w, "createTable", [cfg], 3_000_000n),
 };

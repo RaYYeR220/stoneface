@@ -26,7 +26,8 @@ const addr = (a) => `[${a.slice(0, 6)}…${a.slice(-4)}](https://sepolia.ethersc
 const ACTION = ["-", "fold", "check", "call", "raise"];
 
 // ---------------------------------------------------------------- logs
-const latest = await pc.getBlockNumber();
+// A few blocks back: the public RPC nodes behind one URL can disagree about the head by a block or two.
+const latest = (await pc.getBlockNumber()) - 3n;
 const logs = [];
 for (let from = BigInt(dep.startBlock); from <= latest; from += 5000n) {
   const to = from + 4999n > latest ? latest : from + 4999n;
@@ -37,8 +38,17 @@ logs.sort((a, b) => (a.blockNumber === b.blockNumber ? a.logIndex - b.logIndex :
 // ---------------------------------------------------------------- group by hand
 const hands = new Map(); // "table:hand" -> { table, hand, txs: Map(hash -> {block, notes[]}), settled }
 const key = (t, h) => `${t}:${h}`;
+const seatLog = []; // buy-ins, confirmations and cash-outs, in order
 for (const l of logs) {
   const a = l.args;
+  const seatNote = {
+    SeatPending: () => `table ${a.tableId}, seat ${Number(a.seat) + 1}: encrypted buy-in of ${a.buyIn} chips sent, waiting for the network's check`,
+    SeatConfirmed: () => `table ${a.tableId}, seat ${Number(a.seat) + 1}: buy-in check ${a.ok ? "passed, seated" : "failed, refunded"}`,
+    CashedOut: () => `table ${a.tableId}, seat ${Number(a.seat) + 1}: cashed out ${a.chipsAmount} chips to the owner as a confidential transfer`,
+    SatOut: () => `table ${a.tableId}, seat ${Number(a.seat) + 1}: clock ran out, sitting out`,
+    Owed: () => `${a.chipsAmount} chips recorded as owed`,
+  }[l.eventName];
+  if (seatNote) seatLog.push({ hash: l.transactionHash, block: l.blockNumber, note: seatNote() });
   if (a.handNo === undefined || a.tableId === undefined) continue;
   const k = key(a.tableId, a.handNo);
   if (!hands.has(k)) hands.set(k, { table: Number(a.tableId), hand: Number(a.handNo), txs: new Map(), settled: null, seats: new Set() });
@@ -93,7 +103,7 @@ const blockTime = async (n) => {
   return blocks.get(n);
 };
 const gas = new Map();
-const hashes = settled.flatMap((h) => [...h.txs.keys()]);
+const hashes = [...new Set([...settled.flatMap((h) => [...h.txs.keys()]), ...seatLog.map((e) => e.hash)])];
 for (let i = 0; i < hashes.length; i += 6) {
   await Promise.all(
     hashes.slice(i, i + 6).map(async (hsh) => gas.set(hsh, Number((await pc.getTransactionReceipt({ hash: hsh })).gasUsed))),
@@ -144,6 +154,14 @@ for (const h of settled.sort((a, b) => a.start - b.start)) {
   for (const [hsh, v] of h.txs) {
     out += `| ${i++} | ${tx(hsh)} | ${v.notes.join("; ")} | ${m(gas.get(hsh))} | ${v.time - h.start} |\n`;
   }
+  out += "\n";
+}
+if (seatLog.length) {
+  out += "## Seats: buy-ins and cash-outs\n\n";
+  out += "Buy-ins arrive as encrypted cUSDT transfers; the table learns only whether the amount matched. ";
+  out += "Cash-outs leave as confidential transfers.\n\n";
+  out += "| Transaction | What happened | Gas |\n|---|---|---|\n";
+  for (const e of seatLog) out += `| ${tx(e.hash)} | ${e.note} | ${m(gas.get(e.hash))} |\n`;
   out += "\n";
 }
 writeFileSync(new URL("PROOF.md", root), out);

@@ -10,16 +10,27 @@ export const runtime = "nodejs";
 const MIN_DRIP = parseEther(process.env.DRIP_ETH ?? "0.003");
 const TX_GAS = 16_000_000n;
 const TXS = 30n;
+const DAY = 86_400_000;
 const PER_IP_PER_DAY = 6;
+const PER_ADDRESS_PER_DAY = 3;
+// Hard ceiling on what one server instance hands out per day, whatever the callers look like.
+const DAILY_CAP = parseEther(process.env.DRIP_DAILY_CAP_ETH ?? "0.25");
 const ipLog = new Map<string, number[]>();
+const addressLog = new Map<string, number[]>();
+let spent: { day: number; wei: bigint } = { day: 0, wei: 0n };
 
-function limited(ip: string) {
+function limited(log: Map<string, number[]>, key: string, max: number) {
   const now = Date.now();
-  const recent = (ipLog.get(ip) ?? []).filter((t) => now - t < 86_400_000);
-  if (recent.length >= PER_IP_PER_DAY) return true;
+  const recent = (log.get(key) ?? []).filter((t) => now - t < DAY);
+  if (recent.length >= max) return true;
   recent.push(now);
-  ipLog.set(ip, recent);
+  log.set(key, recent);
   return false;
+}
+
+/** The client IP as seen by the hosting platform. Vercel sets x-real-ip itself; a client cannot forge it. */
+function clientIp(req: Request) {
+  return req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() ?? "unknown";
 }
 
 export async function POST(req: Request) {
@@ -29,8 +40,9 @@ export async function POST(req: Request) {
   const local = process.env.NEXT_PUBLIC_STONEFACE_NETWORK === "localhost";
   const key = local ? process.env.LOCAL_FAUCET_PRIVATE_KEY : process.env.FAUCET_PRIVATE_KEY;
   if (!key) return NextResponse.json({ error: "faucet not configured" }, { status: 503 });
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (!local && limited(ip)) return NextResponse.json({ error: "too many requests, try later" }, { status: 429 });
+  if (!local && (limited(ipLog, clientIp(req), PER_IP_PER_DAY) || limited(addressLog, address.toLowerCase(), PER_ADDRESS_PER_DAY))) {
+    return NextResponse.json({ error: "too many requests, try later" }, { status: 429 });
+  }
 
   const chain = local ? hardhat : sepolia;
   const rpc = local ? "http://127.0.0.1:8545" : (process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com");
@@ -39,6 +51,10 @@ export async function POST(req: Request) {
   const need = TX_GAS * gasPrice * 2n * TXS;
   const drip = need > MIN_DRIP ? need : MIN_DRIP;
   if (balance >= drip / 3n) return NextResponse.json({ ok: true, skipped: true });
+  const today = Math.floor(Date.now() / DAY);
+  if (spent.day !== today) spent = { day: today, wei: 0n };
+  if (!local && spent.wei + drip > DAILY_CAP) return NextResponse.json({ error: "faucet is dry for today" }, { status: 429 });
+  spent.wei += drip;
   const wallet = createWalletClient({ account: privateKeyToAccount(key as `0x${string}`), chain, transport: http(rpc) });
   const hash = await wallet.sendTransaction({ to: address as Address, value: drip });
   return NextResponse.json({ ok: true, hash });

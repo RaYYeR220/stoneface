@@ -172,6 +172,8 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
                 || cfg.smallBlind == 0 || cfg.smallBlind > cfg.bigBlind || cfg.minBuyIn < cfg.bigBlind
                 || cfg.minBuyIn > cfg.maxBuyIn || cfg.actionTimeout < MIN_TIMEOUT || cfg.actionTimeout > MAX_TIMEOUT
         ) revert BadConfig();
+        // Bot seats are paid for by the house bankroll, so only the house opens tables with bots.
+        if (cfg.botSeats > 0 && msg.sender != house) revert NotHouse();
         uint64 needed = uint64(cfg.botSeats) * cfg.maxBuyIn;
         if (needed > houseChips) revert HouseTooSmall();
         houseChips -= needed;

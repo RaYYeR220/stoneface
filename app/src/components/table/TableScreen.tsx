@@ -7,7 +7,7 @@ import { useSession } from "@/lib/session-context";
 import { useTable } from "@/lib/use-table";
 import { useChipBalance, useMyCards } from "@/lib/use-private";
 import { holeHandles, readTable, SeatStatus, Stage, STAGE_LABEL } from "@/lib/table";
-import { crankStep, prove, type CrankOutcome } from "@/lib/crank";
+import { confirmPendingSeat, crankStep, prove, type CrankOutcome } from "@/lib/crank";
 import { ActionKind, buyIn, faucet, NO_PROOF, tableActions } from "@/lib/actions";
 import { CHIP_UNIT, txUrl } from "@/lib/network";
 import { Footer, Nav } from "@/components/ui/Brand";
@@ -71,6 +71,23 @@ export function TableScreen({ id }: { id: bigint }) {
         void refresh();
       });
   }, [view, sdk, wallet, seated, mySeat, yours, refresh]);
+
+  // Settle any seat whose buy-in check is still waiting, so nobody can hold a seat hostage.
+  const pendingSeat = view?.seats.some((s) => s.status === SeatStatus.Pending) ?? false;
+  useEffect(() => {
+    if (!pendingSeat || !view || !sdk || !wallet || lock.current) return;
+    const t = setTimeout(() => {
+      if (lock.current) return;
+      lock.current = true;
+      confirmPendingSeat(sdk, wallet, view)
+        .catch(() => undefined)
+        .finally(() => {
+          lock.current = false;
+          void refresh();
+        });
+    }, 8000);
+    return () => clearTimeout(t);
+  }, [pendingSeat, sdk, wallet]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Deal the next hand after a short pause.
   const activeCount = view ? view.seats.filter((s) => s.status === SeatStatus.Active && s.stack > 0).length : 0;

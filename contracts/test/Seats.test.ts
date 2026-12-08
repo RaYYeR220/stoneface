@@ -75,6 +75,12 @@ void describe("Stoneface seats and money", { concurrency: 1 }, async function ()
     assert.equal(seats[0].status, SEAT_ACTIVE);
   });
 
+  void it("only the house can open a table with bots; anyone can open one without", async function () {
+    await assert.rejects(tables.write.createTable([tableConfig({ maxSeats: 3, botSeats: 1 })], { account: dave.account, gas: GAS }));
+    await tables.write.createTable([tableConfig({ maxSeats: 3, botSeats: 0 })], { account: dave.account, gas: GAS });
+    tableIds++;
+  });
+
   void it("leaving between hands pays out the exact stack", async function () {
     const id = await newTable();
     await sit(fhevm, env, dave.account.address, id, 0, 6_000);

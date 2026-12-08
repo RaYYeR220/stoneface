@@ -102,3 +102,11 @@ export async function crankStep(sdk: ZamaSDK, wallet: SessionWallet, view: Table
     }
   }
 }
+
+/** A seat whose buy-in check is waiting on the network: anyone may settle it, so the seat is never stuck. */
+export async function confirmPendingSeat(sdk: ZamaSDK, wallet: SessionWallet, view: TableView): Promise<Hex | null> {
+  const seat = view.seats.findIndex((s) => s.status === 1 && s.pendingOk !== `0x${"00".repeat(32)}`);
+  if (seat < 0) return null;
+  const d = await prove(sdk, [view.seats[seat].pendingOk], 6);
+  return tableActions.confirmSeat(wallet, view.id, seat, d.cleartexts, d.proof);
+}

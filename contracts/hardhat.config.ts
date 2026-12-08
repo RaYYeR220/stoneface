@@ -5,8 +5,16 @@ import { configVariable, defineConfig } from "hardhat/config";
 export default defineConfig({
   plugins: [hardhatToolboxViemPlugin, fhevmPlugin],
   solidity: {
-    version: "0.8.27",
-    settings: { evmVersion: "cancun", optimizer: { enabled: true, runs: 200 }, viaIR: true },
+    compilers: [
+      { version: "0.8.27", settings: { evmVersion: "cancun", optimizer: { enabled: true, runs: 200 }, viaIR: true } },
+    ],
+    overrides: {
+      // The table contract sits near the 24 KB code limit; optimise it for size.
+      "contracts/StonefaceTables.sol": {
+        version: "0.8.27",
+        settings: { evmVersion: "cancun", optimizer: { enabled: true, runs: 1 }, viaIR: true },
+      },
+    },
   },
   networks: {
     localhost: {

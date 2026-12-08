@@ -146,17 +146,17 @@ export async function crank(fhevm: any, env: any, tableId: bigint, maxSteps = 80
         await tables.write.advance([tableId], { gas: GAS });
         break;
       case Stage.AwaitBots: {
-        const p = await proveHandles(fhevm, await tables.read.pendingHandles([tableId]));
+        const p = await proveHandles(fhevm, await tables.read.getProgress([tableId]).then((p: any) => p[0]));
         await tables.write.applyBots([tableId, p.cleartexts, p.proof], { gas: GAS });
         break;
       }
       case Stage.AwaitBoard: {
-        const p = await proveHandles(fhevm, await tables.read.pendingHandles([tableId]));
+        const p = await proveHandles(fhevm, await tables.read.getProgress([tableId]).then((p: any) => p[0]));
         await tables.write.revealBoard([tableId, p.cleartexts, p.proof], { gas: GAS });
         break;
       }
       case Stage.AwaitShowdown: {
-        const p = await proveHandles(fhevm, await tables.read.pendingHandles([tableId]));
+        const p = await proveHandles(fhevm, await tables.read.getProgress([tableId]).then((p: any) => p[0]));
         await tables.write.settleShowdown([tableId, p.cleartexts, p.proof], { gas: GAS });
         break;
       }

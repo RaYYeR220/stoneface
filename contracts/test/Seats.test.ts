@@ -26,7 +26,7 @@ import {
 const SEAT_ACTIVE = 2;
 
 void describe("Stoneface seats and money", { concurrency: 1 }, async function () {
-  const { fhevm, viem } = await network.create();
+  const { fhevm, viem, networkHelpers } = await network.create();
   const [house, bob, carol, dave] = await viem.getWalletClients();
   const env = await deployStoneface(viem, house.account.address);
   const { tables, cusdt } = env;
@@ -81,6 +81,51 @@ void describe("Stoneface seats and money", { concurrency: 1 }, async function ()
     tableIds++;
   });
 
+  void it("only seated players can start a hand", async function () {
+    const id = await newTable();
+    await sit(fhevm, env, bob.account.address, id, 0, 5_000);
+    await assert.rejects(tables.write.startHand([id], { account: carol.account, gas: GAS }));
+    await tables.write.startHand([id], { account: bob.account, gas: GAS });
+    await crank(fhevm, env, id);
+  });
+
+  void it("a new occupant cannot show the previous player's cards", async function () {
+    const id = await newTable();
+    await sit(fhevm, env, carol.account.address, id, 0, 2_000);
+    await tables.write.startHand([id], { account: carol.account, gas: GAS });
+    // Carol folds when she can; the hand ends and she leaves.
+    for (let i = 0; i < 40 && (await stageOf(env, id)) !== Stage.Idle; i++) {
+      const st = await crank(fhevm, env, id);
+      if (st === Stage.Betting) await tables.write.act([id, 0, Act.Fold, 0, NO_PROOF], { account: carol.account, gas: GAS });
+    }
+    await tables.write.leave([id, 0], { account: carol.account, gas: GAS });
+    // Dave takes the empty seat with a bogus buy-in and tries to open Carol's cards.
+    const enc = await fhevm.helpers.encryptUint64({ value: 1n, contractAddress: cusdt.address, userAddress: dave.account.address });
+    await cusdt.write.confidentialTransferAndCall(
+      [tables.address, enc.externalEuint64, enc.inputProof, buyInData(id, 0, 5_000, dave.account.address)],
+      { account: dave.account, gas: GAS },
+    );
+    await assert.rejects(tables.write.show([id, 0, 3], { account: dave.account, gas: GAS }));
+  });
+
+  void it("a player who times out sits out until they come back", async function () {
+    const id = await newTable({ actionTimeout: 30 });
+    await sit(fhevm, env, bob.account.address, id, 0, 5_000);
+    await tables.write.startHand([id], { account: bob.account, gas: GAS });
+    let st = await crank(fhevm, env, id);
+    while (st === Stage.Betting) {
+      await networkHelpers.time.increase(31);
+      await tables.write.timeout([id], { account: carol.account, gas: GAS });
+      st = await crank(fhevm, env, id);
+    }
+    const seats = await tables.read.getSeats([id]);
+    assert.equal(seats[0].sittingOut, true);
+    await assert.rejects(tables.write.startHand([id], { account: bob.account, gas: GAS }));
+    await tables.write.sitIn([id, 0], { account: bob.account, gas: GAS });
+    await tables.write.startHand([id], { account: bob.account, gas: GAS });
+    await crank(fhevm, env, id);
+  });
+
   void it("leaving between hands pays out the exact stack", async function () {
     const id = await newTable();
     await sit(fhevm, env, dave.account.address, id, 0, 6_000);
@@ -95,7 +140,7 @@ void describe("Stoneface seats and money", { concurrency: 1 }, async function ()
     const id = await newTable();
     await sit(fhevm, env, dave.account.address, id, 0, 6_000);
     const before = await balanceOf(dave.account.address);
-    await tables.write.startHand([id], { gas: GAS });
+    await tables.write.startHand([id], { account: dave.account, gas: GAS });
     await crank(fhevm, env, id);
     await tables.write.leave([id, 0], { account: dave.account, gas: GAS });
     assert.equal(await balanceOf(dave.account.address), before, "not paid mid-hand");
@@ -128,7 +173,7 @@ void describe("Stoneface seats and money", { concurrency: 1 }, async function ()
           deposited += 1_500n;
         }
       }
-      await tables.write.startHand([id], { gas: GAS });
+      await tables.write.startHand([id], { account: bob.account, gas: GAS });
       for (let i = 0; i < 80; i++) {
         const st = await crank(fhevm, env, id);
         if (st === Stage.Idle) break;

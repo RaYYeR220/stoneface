@@ -62,14 +62,14 @@ export default function Lobby() {
           <p className="eyebrow">open tables · Sepolia</p>
           <h1 className="mt-3 text-[64px] leading-[0.95] font-medium tracking-[-0.045em]">Pick a seat.</h1>
           <p className="mt-5 text-[17px] leading-relaxed text-[var(--ink-2)]">
-            Heads-up against one bot is the quickest way in. Every table deals from a deck nobody holds; bots fill the empty seats and
+            Heads-up against one bot is the quickest way in, or <Link className="link" href="/new">open a private table</Link> for friends. Every table deals from a deck nobody holds; bots fill the empty seats and
             play cards nobody can read. You need nothing installed: gas and test chips are handed out when you sit.
           </p>
         </section>
         {error ? <p className="text-[13px] text-[var(--warn)] mb-4">Could not read the tables: {error}</p> : null}
         {sorted === null ? <p className="text-[var(--ink-3)]">Reading the chain…</p> : null}
         <div className="grid md:grid-cols-2 gap-4">
-          {sorted?.map((t) => {
+          {sorted?.filter((t) => t.cfg.inviteHash === `0x${"00".repeat(32)}` || t.seats.some((s) => s.actor.toLowerCase() === me)).map((t) => {
             const seats = t.seats.slice(0, t.cfg.maxSeats);
             const humans = seats.filter((s) => s.status !== SeatStatus.Empty && !s.isBot).length;
             const open = seats.filter((s) => s.status === SeatStatus.Empty).length;

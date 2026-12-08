@@ -32,7 +32,8 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
     uint64 public constant CHIP_UNIT = 10_000; // token base units per chip: 1 chip = 0.01 cUSDT
     uint8 internal constant MAX_SEATS = 6;
     uint8 internal constant NO_SEAT = 255;
-    uint32 internal constant MIN_TIMEOUT = 15;
+    uint32 internal constant MIN_TIMEOUT = 30;
+    uint32 internal constant MAX_BUY_IN = 1_000_000; // chips; keeps every table total far inside uint32
     uint32 internal constant MAX_TIMEOUT = 600;
 
     uint8 internal constant DATA_BUY_IN = 1;
@@ -86,6 +87,7 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         SeatStatus status;
         bool isBot;
         bool leaving;
+        bool sittingOut; // set when the action clock runs out; cleared by acting or sitIn
         address owner;
         address actor;
         uint32 stack;
@@ -121,6 +123,8 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
     mapping(uint256 => HandCrypto.Secret) private _secret;
     mapping(uint256 => HandCrypto.Progress) private _progress;
     HouseDeposit public houseDeposit;
+    /// @notice cUSDT owed to an address whose cash-out transfer could not be made; see withdraw.
+    mapping(address => uint64) public owed;
 
     // ------------------------------------------------------------------ events
 
@@ -140,6 +144,9 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
     event HandSettled(uint256 indexed tableId, uint32 indexed handNo, uint32[6] payout, bool[6] shown, bool showdown);
     event Shown(uint256 indexed tableId, uint32 indexed handNo, uint8 seat, uint8 mask);
     event HouseCredited(uint64 chipsAmount);
+    event SatOut(uint256 indexed tableId, uint8 seat);
+    event SatIn(uint256 indexed tableId, uint8 seat);
+    event Owed(address indexed owner, uint64 chipsAmount);
 
     // ------------------------------------------------------------------ errors
 
@@ -158,6 +165,8 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
     error NotHouse();
     error NothingPending();
     error NotEnoughPlayers();
+    error NotSeated();
+    error DepositOpen();
 
     constructor(IERC7984 chips_, address house_) {
         chips = chips_;
@@ -170,7 +179,8 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         if (
             cfg.maxSeats < 2 || cfg.maxSeats > MAX_SEATS || cfg.botSeats >= cfg.maxSeats || cfg.bigBlind == 0
                 || cfg.smallBlind == 0 || cfg.smallBlind > cfg.bigBlind || cfg.minBuyIn < cfg.bigBlind
-                || cfg.minBuyIn > cfg.maxBuyIn || cfg.actionTimeout < MIN_TIMEOUT || cfg.actionTimeout > MAX_TIMEOUT
+                || cfg.minBuyIn > cfg.maxBuyIn || cfg.maxBuyIn > MAX_BUY_IN || cfg.actionTimeout < MIN_TIMEOUT
+                || cfg.actionTimeout > MAX_TIMEOUT
         ) revert BadConfig();
         // Bot seats are paid for by the house bankroll, so only the house opens tables with bots.
         if (cfg.botSeats > 0 && msg.sender != house) revert NotHouse();
@@ -204,6 +214,7 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         uint8 kind = abi.decode(data, (uint8));
         if (kind == DATA_HOUSE) {
             if (from != house) revert NotHouse();
+            if (houseDeposit.open) revert DepositOpen();
             (, uint64 chipsAmount) = abi.decode(data, (uint8, uint64));
             ok = FHE.eq(amount, chipsAmount * CHIP_UNIT);
             houseDeposit = HouseDeposit(chipsAmount, ok, true);
@@ -286,6 +297,7 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
     function startHand(uint256 tableId) external {
         Table storage t = _table(tableId);
         if (t.stage != Stage.Idle) revert WrongStage(t.stage);
+        if (!_seatedHuman(t, msg.sender)) revert NotSeated();
 
         bool[6] memory occupied;
         bool[6] memory isBot;
@@ -294,7 +306,7 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         bool human;
         for (uint8 i = 0; i < MAX_SEATS; i++) {
             Seat storage s = t.seats[i];
-            if (s.status == SeatStatus.Active && s.stack > 0) {
+            if (s.status == SeatStatus.Active && s.stack > 0 && !s.sittingOut) {
                 occupied[i] = true;
                 isBot[i] = s.isBot;
                 stacks[i] = s.stack;
@@ -316,6 +328,12 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         t.handNo++;
 
         delete _progress[tableId];
+        HandCrypto.Progress storage pr = _progress[tableId];
+        for (uint8 i = 0; i < MAX_SEATS; i++) {
+            if (!occupied[i]) continue;
+            pr.owners[i] = t.seats[i].owner;
+            pr.actors[i] = t.seats[i].actor;
+        }
         DeckLib.reset(_secret[tableId].deck);
         RulesLib.newHand(_hands[tableId], occupied, isBot, stacks, button, t.cfg.smallBlind, t.cfg.bigBlind);
 
@@ -330,13 +348,15 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         external
     {
         Table storage t = _table(tableId);
-        if (p.kind == ProofKind.Bots) _applyBots(tableId, p.cleartexts, p.proof);
-        else if (p.kind == ProofKind.Board) _revealBoard(tableId, p.cleartexts, p.proof);
+        // A proof someone else already settled is skipped, so the move itself still lands.
+        if (p.kind == ProofKind.Bots && t.stage == Stage.AwaitBots) _applyBots(tableId, p.cleartexts, p.proof);
+        else if (p.kind == ProofKind.Board && t.stage == Stage.AwaitBoard) _revealBoard(tableId, p.cleartexts, p.proof);
 
         PokerRules.Hand storage h = _hands[tableId];
         if (t.stage != Stage.Betting || seat != h.toAct) revert NotYourTurn();
         Seat storage s = t.seats[seat];
         if (msg.sender != s.owner && msg.sender != s.actor) revert NotSeatOwner();
+        s.sittingOut = false;
 
         RulesLib.applyAction(h, seat, action, raiseTo);
         emit Acted(tableId, t.handNo, seat, action, raiseTo, false);
@@ -387,7 +407,35 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         PokerRules.Action a = l.canCheck ? PokerRules.Action.Check : PokerRules.Action.Fold;
         RulesLib.applyAction(h, seat, a, 0);
         emit Acted(tableId, t.handNo, seat, a, 0, false);
+        // An absent player sits out of the next hands until they come back.
+        t.seats[seat].sittingOut = true;
+        emit SatOut(tableId, seat);
         _drive(tableId);
+    }
+
+    /// @notice Back from sitting out: dealt into the next hand.
+    function sitIn(uint256 tableId, uint8 seat) external {
+        Table storage t = _table(tableId);
+        if (seat >= MAX_SEATS) revert BadSeat();
+        Seat storage s = t.seats[seat];
+        if (msg.sender != s.owner && msg.sender != s.actor) revert NotSeatOwner();
+        s.sittingOut = false;
+        emit SatIn(tableId, seat);
+    }
+
+    /// @notice Pays out cUSDT owed from a cash-out the token refused at the time.
+    function withdraw() external {
+        uint64 amount = owed[msg.sender];
+        if (amount == 0) revert NothingPending();
+        owed[msg.sender] = 0;
+        chips.confidentialTransfer(msg.sender, _value(amount));
+    }
+
+    /// @notice The house takes back bankroll that no bot seat is using.
+    function houseWithdraw(uint64 chipsAmount) external {
+        if (msg.sender != house) revert NotHouse();
+        houseChips -= chipsAmount;
+        chips.confidentialTransfer(house, _value(chipsAmount));
     }
 
     /// @notice Reveal your own cards from the hand that just ended. mask: 1 first card, 2 second, 3 both.
@@ -395,13 +443,14 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         Table storage t = _table(tableId);
         if (t.stage != Stage.Idle || t.handNo == 0) revert WrongStage(t.stage);
         if (seat >= MAX_SEATS || mask == 0 || mask > 3) revert BadSeat();
-        Seat storage s = t.seats[seat];
-        if (msg.sender != s.owner && msg.sender != s.actor) revert NotSeatOwner();
+        // Only whoever held these cards in that hand may open them, not whoever sits there now.
+        HandCrypto.Progress storage pr = _progress[tableId];
+        if (msg.sender != pr.owners[seat] && msg.sender != pr.actors[seat]) revert NotSeatOwner();
         if (!_hands[tableId].seats[seat].inHand) revert BadSeat();
         HandCrypto.Secret storage sec = _secret[tableId];
         if (mask & 1 != 0) FHE.makePubliclyDecryptable(sec.hole[seat][0]);
         if (mask & 2 != 0) FHE.makePubliclyDecryptable(sec.hole[seat][1]);
-        _progress[tableId].shown[seat] = true;
+        pr.shown[seat] = true;
         emit Shown(tableId, t.handNo, seat, mask);
     }
 
@@ -441,18 +490,15 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         return (sec.hole[seat][0], sec.hole[seat][1]);
     }
 
-    /// @notice What the next proof must cover, in order. Empty when nothing is being decrypted.
-    function pendingHandles(uint256 tableId) external view returns (bytes32[] memory) {
-        return _progress[tableId].pending;
-    }
-
-    function chainSeats(uint256 tableId) external view returns (uint8[] memory seats, uint8 cursor) {
+    /// @notice Where the current hand stands: the handles the next proof must cover (in order), the
+    /// bots of the current decision chain, and which seats have shown their cards.
+    function getProgress(uint256 tableId)
+        external
+        view
+        returns (bytes32[] memory pending, uint8[] memory chain, uint8 chainCursor, bool[6] memory shown)
+    {
         HandCrypto.Progress storage pr = _progress[tableId];
-        return (pr.chainSeats, pr.chainCursor);
-    }
-
-    function shownSeats(uint256 tableId) external view returns (bool[6] memory) {
-        return _progress[tableId].shown;
+        return (pr.pending, pr.chainSeats, pr.chainCursor, pr.shown);
     }
 
     // ================================================================== internals: driving the hand
@@ -490,7 +536,9 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         } else if (st == Stage.DealingBoard) {
             _dealBoard(tableId);
         } else if (st == Stage.Showdown) {
-            if (!HandCrypto.scoreContenders(sec, pr, h)) return;
+            (bool scored, uint8 scoredNow) = HandCrypto.scoreContenders(sec, pr, h);
+            // Two encrypted scores fill most of one transaction's FHE budget; resolve in the next one.
+            if (!scored || scoredNow >= 2) return;
             HandCrypto.resolvePots(sec, pr, h);
             emit ShowdownJudged(tableId, t.handNo, pr.pending);
             _setStage(tableId, Stage.AwaitShowdown);
@@ -539,6 +587,14 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
             _runChain(tableId);
             return;
         }
+    }
+
+    function _seatedHuman(Table storage t, address who) internal view returns (bool) {
+        for (uint8 i = 0; i < MAX_SEATS; i++) {
+            Seat storage s = t.seats[i];
+            if (s.status == SeatStatus.Active && !s.isBot && (s.owner == who || s.actor == who)) return true;
+        }
+        return false;
     }
 
     function _humanCanAct(PokerRules.Hand storage h) internal view returns (bool) {
@@ -688,15 +744,26 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         uint32 amount = s.stack;
         _clearSeat(s);
         if (amount > 0) {
-            euint64 value = FHE.asEuint64(uint64(amount) * CHIP_UNIT);
-            FHE.allowTransient(value, address(chips));
-            chips.confidentialTransfer(owner, value);
+            euint64 value = _value(amount);
+            // If the token refuses the transfer (paused, blocked address), the chips stay owed instead
+            // of holding up the whole table.
+            try chips.confidentialTransfer(owner, value) {}
+            catch {
+                owed[owner] += amount;
+                emit Owed(owner, amount);
+            }
         }
         emit CashedOut(tableId, seat, owner, amount);
         emit SeatFreed(tableId, seat);
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /// @dev A chip amount as an encrypted cUSDT value the token may move for this transaction.
+    function _value(uint64 chipsAmount) internal returns (euint64 value) {
+        value = FHE.asEuint64(chipsAmount * CHIP_UNIT);
+        FHE.allowTransient(value, address(chips));
+    }
 
     function _table(uint256 tableId) internal view returns (Table storage t) {
         if (tableId == 0 || tableId > tableCount) revert NoSuchTable();

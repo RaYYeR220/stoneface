@@ -71,7 +71,7 @@ void describe("Stoneface hands", { concurrency: 1 }, async function () {
     const id = await newTable();
     await sit(fhevm, env, bob.account.address, id, 0, 5_000);
     const before = (await totalChips(env, id)) + (await tables.read.houseChips());
-    await tables.write.startHand([id], { gas: GAS });
+    await tables.write.startHand([id], { account: bob.account, gas: GAS });
     await playOut(id, { 0: bob.account.address });
     assert.equal(await stageOf(env, id), Stage.Idle);
     const after = (await totalChips(env, id)) + (await tables.read.houseChips());
@@ -83,7 +83,7 @@ void describe("Stoneface hands", { concurrency: 1 }, async function () {
   void it("a preflop fold hands the pot over and opens no card at all", async function () {
     const id = await newTable();
     await sit(fhevm, env, bob.account.address, id, 0, 5_000);
-    await tables.write.startHand([id], { gas: GAS });
+    await tables.write.startHand([id], { account: bob.account, gas: GAS });
     const st = await crank(fhevm, env, id);
     if (st === Stage.Betting) {
       const h = await tables.read.getHand([id]);
@@ -102,7 +102,7 @@ void describe("Stoneface hands", { concurrency: 1 }, async function () {
   void it("bot cards cannot be decrypted by the player or the house", async function () {
     const id = await newTable();
     await sit(fhevm, env, bob.account.address, id, 0, 5_000);
-    await tables.write.startHand([id], { gas: GAS });
+    await tables.write.startHand([id], { account: bob.account, gas: GAS });
     await crank(fhevm, env, id);
     const [botCard] = await tables.read.holeCards([id, 1]);
     for (const who of [bob, house]) {
@@ -120,8 +120,8 @@ void describe("Stoneface hands", { concurrency: 1 }, async function () {
     const id = await newTable();
     await sit(fhevm, env, bob.account.address, id, 0, 10_000);
     for (let n = 0; n < 8; n++) {
-      if (n > 0) await tables.write.startHand([id], { gas: GAS });
-      else await tables.write.startHand([id], { gas: GAS });
+      if (n > 0) await tables.write.startHand([id], { account: bob.account, gas: GAS });
+      else await tables.write.startHand([id], { account: bob.account, gas: GAS });
       await playOut(id, { 0: bob.account.address });
       const s = await lastSettled(id);
       if (!s.showdown) continue;
@@ -144,7 +144,7 @@ void describe("Stoneface hands", { concurrency: 1 }, async function () {
     await sit(fhevm, env, bob.account.address, id, 0, 5_000);
     await sit(fhevm, env, carol.account.address, id, 1, 5_000);
     const before = (await totalChips(env, id)) + (await tables.read.houseChips());
-    await tables.write.startHand([id], { gas: GAS });
+    await tables.write.startHand([id], { account: bob.account, gas: GAS });
     await playOut(id, { 0: bob.account.address, 1: carol.account.address });
     const after = (await totalChips(env, id)) + (await tables.read.houseChips());
     assert.equal(after, before);
@@ -154,7 +154,7 @@ void describe("Stoneface hands", { concurrency: 1 }, async function () {
     const id = await newTable();
     await sit(fhevm, env, bob.account.address, id, 0, 2_000);
     for (let n = 0; n < 6; n++) {
-      await tables.write.startHand([id], { gas: GAS });
+      await tables.write.startHand([id], { account: bob.account, gas: GAS });
       await playOut(id, { 0: bob.account.address }, (h, seat) => {
         const s = h.seats[seat];
         return [Act.Raise, s.committedStreet + s.stack];
@@ -173,7 +173,7 @@ void describe("Stoneface hands", { concurrency: 1 }, async function () {
   void it("the action clock lets anyone move an absent player on", async function () {
     const id = await newTable();
     await sit(fhevm, env, bob.account.address, id, 0, 5_000);
-    await tables.write.startHand([id], { gas: GAS });
+    await tables.write.startHand([id], { account: bob.account, gas: GAS });
     const st = await crank(fhevm, env, id);
     if (st !== Stage.Betting) return;
     await assert.rejects(tables.write.timeout([id], { account: carol.account, gas: GAS }));
@@ -185,11 +185,11 @@ void describe("Stoneface hands", { concurrency: 1 }, async function () {
   void it("rejects a proof once it has been used", async function () {
     const id = await newTable();
     await sit(fhevm, env, bob.account.address, id, 0, 5_000);
-    await tables.write.startHand([id], { gas: GAS });
+    await tables.write.startHand([id], { account: bob.account, gas: GAS });
     for (let i = 0; i < 30; i++) {
       const st = await stageOf(env, id);
       if (st === Stage.AwaitBots || st === Stage.AwaitBoard) {
-        const p = await proveHandles(fhevm, await tables.read.pendingHandles([id]));
+        const p = await proveHandles(fhevm, await tables.read.getProgress([id]).then((p: any) => p[0]));
         const fn = st === Stage.AwaitBots ? tables.write.applyBots : tables.write.revealBoard;
         await fn([id, p.cleartexts, p.proof], { gas: GAS });
         await assert.rejects(fn([id, p.cleartexts, p.proof], { gas: GAS }));
@@ -201,7 +201,7 @@ void describe("Stoneface hands", { concurrency: 1 }, async function () {
         const a = h.curBet > h.seats[0].committedStreet ? Act.Call : Act.Check;
         await tables.write.act([id, 0, a, 0, NO_PROOF], { account: bob.account, gas: GAS });
       } else if (st === Stage.Idle) {
-        await tables.write.startHand([id], { gas: GAS });
+        await tables.write.startHand([id], { account: bob.account, gas: GAS });
       } else {
         await tables.write.advance([id], { gas: GAS });
       }
@@ -213,12 +213,12 @@ void describe("Stoneface hands", { concurrency: 1 }, async function () {
     const id = await newTable();
     await sit(fhevm, env, bob.account.address, id, 0, 10_000);
     for (let n = 0; n < 10; n++) {
-      await tables.write.startHand([id], { gas: GAS });
+      await tables.write.startHand([id], { account: bob.account, gas: GAS });
       for (let i = 0; i < 60; i++) {
         const st = await stageOf(env, id);
         if (st === Stage.Idle) break;
         if (st === Stage.AwaitBots) {
-          const p = await proveHandles(fhevm, await tables.read.pendingHandles([id]));
+          const p = await proveHandles(fhevm, await tables.read.getProgress([id]).then((p: any) => p[0]));
           const code = Number(BigInt(p.cleartexts.slice(0, 66)));
           if (code === 4) {
             // The bot raised, so Bob is next: his call settles the raise in the same transaction.
@@ -235,7 +235,7 @@ void describe("Stoneface hands", { concurrency: 1 }, async function () {
           const a = h.curBet > h.seats[0].committedStreet ? Act.Call : Act.Check;
           await tables.write.act([id, 0, a, 0, NO_PROOF], { account: bob.account, gas: GAS });
         } else if (st === Stage.AwaitBoard || st === Stage.AwaitShowdown) {
-          const p = await proveHandles(fhevm, await tables.read.pendingHandles([id]));
+          const p = await proveHandles(fhevm, await tables.read.getProgress([id]).then((p: any) => p[0]));
           const fn = st === Stage.AwaitBoard ? tables.write.revealBoard : tables.write.settleShowdown;
           await fn([id, p.cleartexts, p.proof], { gas: GAS });
         } else {

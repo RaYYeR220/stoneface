@@ -60,6 +60,7 @@ export const tableActions = {
   timeout: (w: SessionWallet, id: bigint) => send(w, "timeout", [id]),
   show: (w: SessionWallet, id: bigint, seat: number, mask: number) => send(w, "show", [id, seat, mask], 1_000_000n),
   leave: (w: SessionWallet, id: bigint, seat: number) => send(w, "leave", [id, seat], 2_000_000n),
+  sitIn: (w: SessionWallet, id: bigint, seat: number) => send(w, "sitIn", [id, seat], 500_000n),
   createTable: (w: SessionWallet, cfg: unknown) => send(w, "createTable", [cfg], 3_000_000n),
 };
 

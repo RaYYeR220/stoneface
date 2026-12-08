@@ -51,6 +51,7 @@ export interface SeatView {
   status: SeatStatus;
   isBot: boolean;
   leaving: boolean;
+  sittingOut: boolean;
   owner: Address;
   actor: Address;
   stack: number;
@@ -117,16 +118,17 @@ function toHand(h: any): HandState {
 }
 
 export async function readTable(id: bigint): Promise<TableView> {
-  const [t, seats, hand, board, pending, chain, shown, block] = await Promise.all([
+  const [t, seats, hand, board, progress, block] = await Promise.all([
     read<any>("getTable", [id]),
     read<any[]>("getSeats", [id]),
     read<any>("getHand", [id]),
     read<any>("getBoard", [id]),
-    read<Hex[]>("pendingHandles", [id]),
-    read<any>("chainSeats", [id]),
-    read<boolean[]>("shownSeats", [id]),
+    read<any>("getProgress", [id]),
     publicClient.getBlockNumber(),
   ]);
+  const pending = progress[0] as Hex[];
+  const chain = [progress[1], progress[2]];
+  const shown = progress[3] as boolean[];
   const cfg = t[0];
   return {
     id,
@@ -149,6 +151,7 @@ export async function readTable(id: bigint): Promise<TableView> {
       status: Number(s.status) as SeatStatus,
       isBot: s.isBot,
       leaving: s.leaving,
+      sittingOut: s.sittingOut,
       owner: s.owner,
       actor: s.actor,
       stack: Number(s.stack),

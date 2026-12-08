@@ -79,7 +79,8 @@ export function TableScreen({ id }: { id: bigint }) {
     const t = setTimeout(() => {
       if (lock.current) return;
       lock.current = true;
-      confirmPendingSeat(sdk, wallet, view)
+      readTable(id)
+        .then((fresh) => confirmPendingSeat(sdk, wallet, fresh))
         .catch(() => undefined)
         .finally(() => {
           lock.current = false;
@@ -95,7 +96,8 @@ export function TableScreen({ id }: { id: bigint }) {
   const handNo = view?.handNo ?? 0;
   useEffect(() => {
     if (!wallet || !seated || !autoDeal || !idle || activeCount < 2) return;
-    const t = setTimeout(() => {
+    // Retry until the lock is free: another step may be finishing when the timer first fires.
+    const t = setInterval(() => {
       if (lock.current) return;
       lock.current = true;
       setStatus("Starting the next hand");
@@ -109,7 +111,7 @@ export function TableScreen({ id }: { id: bigint }) {
           void refresh();
         });
     }, 4000);
-    return () => clearTimeout(t);
+    return () => clearInterval(t);
   }, [wallet, seated, autoDeal, idle, activeCount, handNo, id, refresh]);
 
   const [allHandles, setAllHandles] = useState<Array<[Hex, Hex]>>([]);
@@ -252,6 +254,11 @@ export function TableScreen({ id }: { id: bigint }) {
                     Show my last hand
                   </button>
                 ) : null}
+                {view.seats[mySeat]?.sittingOut ? (
+                  <button className="link !text-[var(--accent)]" onClick={() => wallet && tableActions.sitIn(wallet, id, mySeat).then(() => refresh())}>
+                    You&apos;re sitting out: deal me in
+                  </button>
+                ) : null}
                 {view.stage === Stage.Betting && hand?.toAct !== mySeat && Date.now() / 1000 > view.deadline ? (
                   <button className="link" onClick={() => wallet && tableActions.timeout(wallet, id).then(() => refresh())}>
                     Their clock ran out: move on
@@ -277,6 +284,7 @@ export function TableScreen({ id }: { id: bigint }) {
         )}
 
         {error ? <p className="text-[13px] text-[var(--warn)]">{error}</p> : null}
+        {view.cfg.inviteHash !== `0x${"00".repeat(32)}` ? <InviteLink /> : null}
         <HandLog tableId={id} handNo={view.handNo} />
       </main>
       <Footer />
@@ -419,6 +427,29 @@ function TableOval({
   );
 }
 
+function InviteLink() {
+  const [url, setUrl] = useState("");
+  const [copied, setCopied] = useState(false);
+  useEffect(() => setUrl(window.location.href), []);
+  if (!url.includes("invite=")) return <p className="text-[13px] text-[var(--ink-3)]">Private table: you need the invite link to sit here.</p>;
+  return (
+    <section className="panel p-5 flex flex-wrap items-center gap-3">
+      <span className="text-[14px] font-medium">Private table.</span>
+      <span className="text-[14px] text-[var(--ink-2)]">Send this link to whoever should sit with you:</span>
+      <code className="mono text-[11.5px] text-[var(--ink-3)] truncate max-w-[420px]">{url}</code>
+      <button
+        className="chip hover:border-[var(--ink)]"
+        onClick={() => {
+          void navigator.clipboard.writeText(url);
+          setCopied(true);
+        }}
+      >
+        {copied ? "copied" : "copy link"}
+      </button>
+    </section>
+  );
+}
+
 function ActionBar({
   legal,
   onAct,
@@ -518,7 +549,8 @@ function JoinPanel({
       }
       setStep(useOwnWallet ? "Confirm the encrypted buy-in in your wallet" : "Sending your encrypted buy-in");
       // The owner pays the buy-in and receives the cash-out; the session key plays.
-      await buyIn(sdk, (useOwnWallet ? extWallet : wallet) as typeof wallet, id, empty, amount, account.address);
+      const invite = new URLSearchParams(window.location.search).get("invite") as Hex | null;
+      await buyIn(sdk, (useOwnWallet ? extWallet : wallet) as typeof wallet, id, empty, amount, account.address, invite ?? undefined);
       setStep("Network checking the buy-in");
       const s = (await readTable(id)).seats[empty];
       const d = await prove(sdk, [s.pendingOk]);

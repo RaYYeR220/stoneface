@@ -15,6 +15,13 @@ library HandCrypto {
     uint8 internal constant MAX_SEATS = 6;
     uint8 internal constant MAX_BOTS_PER_TX = 3; // keeps the encrypted dependency depth under the cap
 
+    // FHE compute (HCU) a transaction may spend is capped at 20M by the network; stay well inside it.
+    uint256 internal constant HCU_BUDGET = 16_000_000;
+    uint256 internal constant HCU_CARD_BASE = 321_000; // measured: a card costs base + slope × cards already out
+    uint256 internal constant HCU_CARD_SLOPE = 252_000;
+    uint8 internal constant MAX_STRENGTHS_PER_TX = 4;
+    uint8 internal constant MAX_SCORES_PER_TX = 2;
+
     // Gas each unit needs before it is started (the first unit of a call always runs).
     uint256 internal constant GAS_HOLE = 5_000_000;
     uint256 internal constant GAS_BOARD_CARD = 4_000_000;
@@ -55,6 +62,8 @@ library HandCrypto {
         bool[6][6] potEligible;
         bool[6] shown;
         bytes32[] pending; // handles awaiting public decryption, in proof order
+        address[6] owners; // who held each seat in this hand, for Show
+        address[6] actors;
     }
 
     // ------------------------------------------------------------------ dealing
@@ -70,9 +79,12 @@ library HandCrypto {
         address[6] memory owners,
         address[6] memory actors
     ) public returns (bool done, uint8 dealtNow) {
+        uint256 spent;
         for (uint8 i = 0; i < MAX_SEATS; i++) {
             if (!h.seats[i].inHand || pr.holeDealt & (uint8(1) << i) != 0) continue;
-            if (dealtNow != 0 && gasleft() < GAS_HOLE) return (false, dealtNow);
+            uint256 cost = 2 * HCU_CARD_BASE + HCU_CARD_SLOPE * (2 * uint256(sec.deck.dealt) + 1);
+            if (dealtNow != 0 && (gasleft() < GAS_HOLE || spent + cost > HCU_BUDGET)) return (false, dealtNow);
+            spent += cost;
             euint8[] memory cards = DeckLib.deal(sec.deck, 2);
             for (uint8 c = 0; c < 2; c++) {
                 sec.hole[i][c] = FHE.allowThis(cards[c]);
@@ -91,8 +103,11 @@ library HandCrypto {
     /// @return done whether the target was reached
     function dealBoard(Secret storage sec, Progress storage pr) public returns (bool done) {
         bool did;
+        uint256 spent;
         while (pr.boardDealt < pr.boardTarget) {
-            if (did && gasleft() < GAS_BOARD_CARD) return false;
+            uint256 cost = HCU_CARD_BASE + HCU_CARD_SLOPE * uint256(sec.deck.dealt);
+            if (did && (gasleft() < GAS_BOARD_CARD || spent + cost > HCU_BUDGET)) return false;
+            spent += cost;
             euint8[] memory cards = DeckLib.deal(sec.deck, 1);
             sec.board[pr.boardDealt] = FHE.allowThis(cards[0]);
             pr.boardDealt++;
@@ -114,17 +129,17 @@ library HandCrypto {
     {
         uint8[] memory board = new uint8[](pr.boardRevealed);
         for (uint8 i = 0; i < pr.boardRevealed; i++) board[i] = pr.boardClear[i];
-        bool did;
+        uint8 n;
         for (uint8 i = 0; i < MAX_SEATS; i++) {
             PokerRules.Seat storage s = h.seats[i];
             if (!s.inHand || !s.isBot || s.folded || s.allIn || pr.strengthDone & (uint8(1) << i) != 0) continue;
-            if (did && gasleft() < GAS_STRENGTH) return false;
+            if (n > 0 && (n == MAX_STRENGTHS_PER_TX || gasleft() < GAS_STRENGTH)) return false;
             euint8 st = board.length == 0
                 ? BotBrain.preflopStrength(sec.hole[i][0], sec.hole[i][1])
                 : BotBrain.postflopStrength(board, sec.hole[i][0], sec.hole[i][1]);
             sec.strength[i] = FHE.allowThis(st);
             pr.strengthDone |= uint8(1) << i;
-            did = true;
+            n++;
         }
         return true;
     }
@@ -189,18 +204,17 @@ library HandCrypto {
     /// @notice Scores every hand still in, under encryption.
     function scoreContenders(Secret storage sec, Progress storage pr, PokerRules.Hand storage h)
         public
-        returns (bool done)
+        returns (bool done, uint8 scoredNow)
     {
         uint8[5] memory board = pr.boardClear;
-        bool did;
         for (uint8 i = 0; i < MAX_SEATS; i++) {
             if (!h.seats[i].inHand || h.seats[i].folded || pr.evalDone & (uint8(1) << i) != 0) continue;
-            if (did && gasleft() < GAS_EVAL) return false;
+            if (scoredNow > 0 && (scoredNow == MAX_SCORES_PER_TX || gasleft() < GAS_EVAL)) return (false, scoredNow);
             sec.scores[i] = FHE.allowThis(HandEval.score(board, sec.hole[i][0], sec.hole[i][1]));
             pr.evalDone |= uint8(1) << i;
-            did = true;
+            scoredNow++;
         }
-        return true;
+        return (true, scoredNow);
     }
 
     /// @notice Builds the pots and, for each pot with two or more eligible hands, one encrypted

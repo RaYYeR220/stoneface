@@ -131,11 +131,12 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
     event CashedOut(uint256 indexed tableId, uint8 seat, address indexed owner, uint32 chipsAmount);
     event HandStarted(uint256 indexed tableId, uint32 indexed handNo, uint8 button);
     event StageChanged(uint256 indexed tableId, uint32 indexed handNo, Stage stage);
-    event HoleDealt(uint256 indexed tableId, uint32 indexed handNo, uint8 seat);
+    event HoleDealt(uint256 indexed tableId, uint32 indexed handNo, uint8 seat, bytes32 card0, bytes32 card1);
     event Acted(uint256 indexed tableId, uint32 indexed handNo, uint8 seat, PokerRules.Action action, uint32 raiseTo, bool bot);
-    event BoardDealt(uint256 indexed tableId, uint32 indexed handNo, uint8 count);
+    event BoardDealt(uint256 indexed tableId, uint32 indexed handNo, bytes32[] cards);
     event BoardRevealed(uint256 indexed tableId, uint32 indexed handNo, uint8[] cards);
-    event BotsDecided(uint256 indexed tableId, uint32 indexed handNo, uint8[] seats);
+    event BotsDecided(uint256 indexed tableId, uint32 indexed handNo, uint8[] seats, bytes32[] decisions);
+    event ShowdownJudged(uint256 indexed tableId, uint32 indexed handNo, bytes32[] winnerBits);
     event HandSettled(uint256 indexed tableId, uint32 indexed handNo, uint32[6] payout, bool[6] shown, bool showdown);
     event Shown(uint256 indexed tableId, uint32 indexed handNo, uint8 seat, uint8 mask);
     event HouseCredited(uint64 chipsAmount);
@@ -470,7 +471,9 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
             }
             (bool done, uint8 dealtNow) = HandCrypto.dealHole(sec, pr, h, owners, actors);
             for (uint8 i = 0; i < MAX_SEATS; i++) {
-                if (dealtNow & (uint8(1) << i) != 0) emit HoleDealt(tableId, t.handNo, i);
+                if (dealtNow & (uint8(1) << i) != 0) {
+                    emit HoleDealt(tableId, t.handNo, i, euint8.unwrap(sec.hole[i][0]), euint8.unwrap(sec.hole[i][1]));
+                }
             }
             if (!done) return;
             _setStage(tableId, Stage.BotStrength);
@@ -487,6 +490,7 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
         } else if (st == Stage.Showdown) {
             if (!HandCrypto.scoreContenders(sec, pr, h)) return;
             HandCrypto.resolvePots(sec, pr, h);
+            emit ShowdownJudged(tableId, t.handNo, pr.pending);
             _setStage(tableId, Stage.AwaitShowdown);
         }
     }
@@ -551,10 +555,9 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
 
     function _dealBoard(uint256 tableId) internal {
         HandCrypto.Progress storage pr = _progress[tableId];
-        uint8 before = pr.boardDealt;
-        bool done = HandCrypto.dealBoard(_secret[tableId], pr);
-        if (pr.boardDealt != before) emit BoardDealt(tableId, _tables[tableId].handNo, pr.boardDealt - before);
-        if (done) _setStage(tableId, Stage.AwaitBoard);
+        if (!HandCrypto.dealBoard(_secret[tableId], pr)) return;
+        emit BoardDealt(tableId, _tables[tableId].handNo, pr.pending);
+        _setStage(tableId, Stage.AwaitBoard);
     }
 
     function _revealBoard(uint256 tableId, bytes calldata cleartexts, bytes calldata proof) internal {
@@ -588,7 +591,7 @@ contract StonefaceTables is ZamaEthereumConfig, IERC7984Receiver {
 
     function _runChain(uint256 tableId) internal {
         if (!HandCrypto.runChain(_secret[tableId], _progress[tableId], _hands[tableId])) return;
-        emit BotsDecided(tableId, _tables[tableId].handNo, _progress[tableId].chainSeats);
+        emit BotsDecided(tableId, _tables[tableId].handNo, _progress[tableId].chainSeats, _progress[tableId].pending);
         _setStage(tableId, Stage.AwaitBots);
     }
 

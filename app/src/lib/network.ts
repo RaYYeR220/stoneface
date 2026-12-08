@@ -12,6 +12,9 @@ export const RPC_URL =
 export const EXPLORER = NETWORK === "sepolia" ? "https://sepolia.etherscan.io" : "";
 
 export const TABLES = deployment.contracts.StonefaceTables as Address;
+/** The FHEVM access-control list: who may decrypt or compute on each ciphertext handle. */
+export const ACL: Address =
+  NETWORK === "sepolia" ? "0xf0Ffdc93b7E186bC2f8CB3dAA75D86d1930A433D" : "0x50157CFfD6bBFA2DECe204a89ec419c23ef5755D";
 export const CASHIER = deployment.contracts.Cashier as Address;
 export const CUSDT = deployment.tokens.cusdt as Address;
 export const START_BLOCK = BigInt(deployment.startBlock ?? 0);

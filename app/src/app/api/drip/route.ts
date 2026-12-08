@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 // Gas for session keys. Table moves are sent with a 16M gas limit, and a key must hold that limit
 // times the max fee before each one. A drip covers six of those at the current base fee; the app
 // asks again when a key runs low, so the faucet never hands out more than a few hands' worth at once.
-const MIN_DRIP = parseEther(process.env.DRIP_ETH ?? "0.003");
+const MIN_DRIP = parseEther(process.env.DRIP_ETH ?? "0.001");
 const TX_GAS = 16_000_000n;
 const TXS = 6n;
 const DAY = 86_400_000;

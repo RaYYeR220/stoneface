@@ -13,6 +13,7 @@ import { CHIP_UNIT, txUrl } from "@/lib/network";
 import { Footer, Nav } from "@/components/ui/Brand";
 import { CipherCard, EmptySlot } from "./CipherCard";
 import { HandLog } from "./HandLog";
+import { useAccount, useConnect, useDisconnect, useWalletClient } from "wagmi";
 
 const CRANKABLE = new Set([
   Stage.Dealing,
@@ -338,9 +339,9 @@ function TableOval({
         const top = Math.sin(a) < -0.2;
         const label = empty ? `Seat ${i + 1} · open` : isMe ? `You · seat ${i + 1}` : `Seat ${i + 1} · ${s.isBot ? "bot" : "player"}`;
         const status = !hs?.inHand
-          ? empty
+          ? empty || view.stage === Stage.Idle
             ? ""
-            : "sitting out"
+            : "waits for the next hand"
           : hs.folded
             ? "folded"
             : hs.allIn
@@ -463,6 +464,12 @@ function JoinPanel({
   topUp: () => Promise<void>;
 }) {
   const { account, wallet, sdk, refreshGas } = useSession();
+  const ext = useAccount();
+  const { connect, connectors, isPending: connecting } = useConnect();
+  const { disconnect } = useDisconnect();
+  const { data: extWallet } = useWalletClient();
+  const [useOwnWallet, setUseOwnWallet] = useState(false);
+  const owner = useOwnWallet && ext.address ? ext.address : (account?.address ?? null);
   const [tick, setTick] = useState(0);
   const balance = useChipBalance(account?.address ?? null, tick);
   const empty = view.seats.slice(0, view.cfg.maxSeats).findIndex((s) => s.status === SeatStatus.Empty);
@@ -471,25 +478,30 @@ function JoinPanel({
   const [err, setErr] = useState<string | null>(null);
 
   const sit = async () => {
-    if (!account || !wallet || !sdk || empty < 0) return;
+    if (!account || !wallet || !sdk || empty < 0 || !owner) return;
+    if (useOwnWallet && !extWallet) {
+      setErr("Connect your wallet first, or let this browser hold the chips.");
+      return;
+    }
     setErr(null);
     try {
       setStep("Checking gas");
       await refreshGas();
       await topUp(); // the faucet only sends when the key is running low
 
-      if (balance === null || balance < BigInt(amount) * CHIP_UNIT) {
+      if (useOwnWallet || balance === null || balance < BigInt(amount) * CHIP_UNIT) {
         setStep("Getting 1,000 test cUSDT from the cashier");
         try {
-          await faucet(wallet, account.address);
+          await faucet(wallet, owner);
         } catch (e) {
           // The cashier pays once an hour; a recent payout is fine.
           if (!String((e as Error)?.message ?? e).includes("TooSoon")) throw e;
         }
         setTick((t) => t + 1);
       }
-      setStep("Sending your encrypted buy-in");
-      await buyIn(sdk, wallet, id, empty, amount, account.address);
+      setStep(useOwnWallet ? "Confirm the encrypted buy-in in your wallet" : "Sending your encrypted buy-in");
+      // The owner pays the buy-in and receives the cash-out; the session key plays.
+      await buyIn(sdk, (useOwnWallet ? extWallet : wallet) as typeof wallet, id, empty, amount, account.address);
       setStep("Network checking the buy-in");
       const s = (await readTable(id)).seats[empty];
       const d = await prove(sdk, [s.pendingOk]);
@@ -515,6 +527,34 @@ function JoinPanel({
             <span className="mono text-[var(--ink)]">{balance === null ? "…" : `${chips(Number(balance / CHIP_UNIT))} cUSDT`}</span>
           </p>
         )}
+        {empty >= 0 ? (
+          <div className="flex flex-wrap items-center gap-3 pt-1 text-[13px] text-[var(--ink-2)]">
+            <span>Chips belong to</span>
+            <button className={`chip ${!useOwnWallet ? "!border-[var(--accent)] !text-[var(--accent)]" : ""}`} onClick={() => setUseOwnWallet(false)}>
+              this browser
+            </button>
+            <button
+              className={`chip ${useOwnWallet ? "!border-[var(--accent)] !text-[var(--accent)]" : ""}`}
+              onClick={() => {
+                setUseOwnWallet(true);
+                if (!ext.isConnected && connectors[0]) connect({ connector: connectors[0] });
+              }}
+            >
+              {connecting ? "connecting…" : ext.address ? `my wallet ${ext.address.slice(0, 6)}…${ext.address.slice(-4)}` : "my wallet"}
+            </button>
+            {ext.isConnected ? (
+              <button className="link" onClick={() => disconnect()}>
+                disconnect
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {useOwnWallet ? (
+          <p className="text-[13px] text-[var(--ink-3)] max-w-[620px]">
+            Your wallet signs once, for the encrypted buy-in, and receives the cash-out. The session key still plays every hand, so
+            there are no popups at the table.
+          </p>
+        ) : null}
         {err ? <p className="text-[13px] text-[var(--warn)]">{err}</p> : null}
       </div>
       {empty >= 0 ? (

@@ -11,9 +11,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
-    "@rainbow-me/rainbowkit": "2.2.11",
     "@stoneface/engine": "file:../packages/engine",
     "@tanstack/react-query": "5.108.6",
     "@zama-fhe/react-sdk": "3.9.2",

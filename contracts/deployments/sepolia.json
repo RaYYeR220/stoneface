@@ -1,0 +1,19 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "deployer": "0x3f6c5C8636eabF2084cE7133F45Efc76B94dfbA5",
+  "tokens": {
+    "usdt": "0xa7dA08FafDC9097Cc0E7D4f113A61e31d7e8e9b0",
+    "cusdt": "0x4E7B06D78965594eB5EF5414c357ca21E1554491"
+  },
+  "contracts": {
+    "StonefaceTables": "0x29ba445e02696adee8bf4d4b88ebc7d8e7e459ed",
+    "Cashier": "0xae1dfdaa1f32b716ea6fcf14c351272797a9ce16",
+    "DeckLib": "0xa8af4de1bacfc3981613c7c96fe24c2d63314a34",
+    "HandEval": "0x82d2764e199c2622349d652e0fd52863fd6a6677",
+    "BotBrain": "0x2ed73943ab8e7d9d1869a427e94c50424cc8c3d2",
+    "RulesLib": "0x72fb1cd271c62c629e0118c7ac20fa414f5052f3",
+    "HandCrypto": "0x555874b9ac6d9eae62eed0840938718ff1bfbee1"
+  },
+  "startBlock": 12293930
+}

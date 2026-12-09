@@ -456,7 +456,7 @@ function TableOval({
                 }`}
               >
                 {label}
-                {!empty ? <span className="mono ml-2 opacity-80">{chips(hs?.inHand ? hs.stack : s.stack)}</span> : null}
+                {!empty ? <span className="mono ml-2 opacity-80">{chips(hs?.inHand && view.stage !== Stage.Idle ? hs.stack : s.stack)}</span> : null}
               </span>
               {status || toAct ? (
                 <span className={`mono text-[11px] ${toAct ? "text-[var(--accent)]" : "text-[var(--ink-3)]"}`}>

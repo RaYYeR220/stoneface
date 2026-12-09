@@ -7,8 +7,8 @@ Rerun it to refresh.
 
 Table contract [0x7454…3a4a](https://sepolia.etherscan.io/address/0x7454bb8ecaed11d2129aa005419867d552a23a4a#code) (verified), chips: Sepolia cUSDT `0x4E7B06D78965594eB5EF5414c357ca21E1554491` (ERC-7984).
 
-- **7** hands settled on-chain, **6** of them at a showdown judged under encryption.
-- **72** transactions in those hands; the largest used **14.17M** gas.
+- **10** hands settled on-chain, **9** of them at a showdown judged under encryption.
+- **103** transactions in those hands; the largest used **14.17M** gas.
 - Up to **6** seats dealt in one hand.
 - Median time from the first transaction of a hand to its payout: **180 s** (block times; it includes the network's decryptions and the player thinking).
 
@@ -135,6 +135,58 @@ Every hand also has a receipt page in the app, at `/hand/<table>/<hand>`, which 
 | 12 | [0x569d66ec…](https://sepolia.etherscan.io/tx/0x569d66ec99c1219e184d680301709a9de72e076306b9246cf613ab0577b94681) | showdown judged under encryption (2 winner bits) | 1.46M | 204 |
 | 13 | [0x10ddc1ee…](https://sepolia.etherscan.io/tx/0x10ddc1ee6e78e41ec51de81a6dd5a533a806320d0c11e3a20b19afd85a8f5ab5) | pot paid after the showdown | 0.90M | 228 |
 
+## Table 1, hand #6
+
+2 seats dealt · showdown · paid: seat 1 +200 · 156 s · [receipt](https://stoneface-poker.vercel.app/hand/1/6)
+
+| # | Transaction | What happened | Gas | +s |
+|---|---|---|---|---|
+| 1 | [0x79d4d3bb…](https://sepolia.etherscan.io/tx/0x79d4d3bb0a43e9d55f4e8cab7a066e4726c2ab65e8c9e2900aed0de463bf748f) | hand starts; hole cards dealt to seat 1; hole cards dealt to seat 2; bot 2 decided blind | 7.16M | 0 |
+| 2 | [0x8fde0323…](https://sepolia.etherscan.io/tx/0x8fde03231523b3b64905aba29cea7cb5681e1681d800315b2d4651dce83f288d) | seat 2 (bot) call; seat 1 check; 3 board cards drawn, still encrypted | 5.31M | 24 |
+| 3 | [0x3246a230…](https://sepolia.etherscan.io/tx/0x3246a2300f958e6f88fb3b4ac309e5e149032d6654fb2d9ed10dcc6acd5d3f08) | board opened with the network's proof (3 cards); seat 1 check; bot 2 decided blind | 5.44M | 36 |
+| 4 | [0x6b293e41…](https://sepolia.etherscan.io/tx/0x6b293e41b4c417e92a51cfc519f2af35c39721f88ab3abea8f2a9408cde8b85b) | seat 2 (bot) check; 1 board card drawn, still encrypted | 2.60M | 60 |
+| 5 | [0x4211d007…](https://sepolia.etherscan.io/tx/0x4211d00738a04e524758a01ce4faeabdaa4b1f1001cca419feac2813c45d7d8d) | board opened with the network's proof (1 card); seat 1 check; bot 2 decided blind | 5.43M | 72 |
+| 6 | [0x61161cd3…](https://sepolia.etherscan.io/tx/0x61161cd3a30c269225a9c4b8123da170c92607547d3ac4305f6de9c0ff847b28) | seat 2 (bot) check; 1 board card drawn, still encrypted | 2.82M | 84 |
+| 7 | [0x09059d13…](https://sepolia.etherscan.io/tx/0x09059d138fdc4a3f0982a4f0174a8cb54da5974f1874dc8be464c12ac535e73a) | board opened with the network's proof (1 card); seat 1 check; bot 2 decided blind | 5.56M | 108 |
+| 8 | [0x63e66246…](https://sepolia.etherscan.io/tx/0x63e6624636b369a63b0fe7c8dfa1f0eb97b7acb2a442b1e4f23d74a2dec6f91f) | seat 2 (bot) check | 5.28M | 132 |
+| 9 | [0x5c225692…](https://sepolia.etherscan.io/tx/0x5c225692473f078d258368198870f8d6b8d0724cfb6da35523715591071c57e6) | showdown judged under encryption (2 winner bits) | 1.36M | 144 |
+| 10 | [0xa6a7a8b7…](https://sepolia.etherscan.io/tx/0xa6a7a8b72c0fabc4cc3a5f0418f03cd55e0b967e9b58d723b6268feab7aa7047) | pot paid after the showdown | 0.88M | 156 |
+
+## Table 2, hand #1
+
+2 seats dealt · showdown · paid: seat 2 +1350 · 180 s · [receipt](https://stoneface-poker.vercel.app/hand/2/1)
+
+| # | Transaction | What happened | Gas | +s |
+|---|---|---|---|---|
+| 1 | [0x1a056280…](https://sepolia.etherscan.io/tx/0x1a05628043258b62d475cd1e15a64fa639bc6785cc0202f5b95be63893e8d91e) | hand starts; hole cards dealt to seat 1; hole cards dealt to seat 2 | 4.89M | 0 |
+| 2 | [0x79533d80…](https://sepolia.etherscan.io/tx/0x79533d806b7a92b8366359de200b8d7ce88c0168f24d1958a115c06ac6fa1deb) | seat 1 call; bot 2 decided blind | 5.31M | 24 |
+| 3 | [0x3cec5ff4…](https://sepolia.etherscan.io/tx/0x3cec5ff4f7aa2cb68289316d1e10e84d9d08ccceccc1a46aea8181d69ac97493) | seat 2 (bot) raise to 300; seat 1 call; 3 board cards drawn, still encrypted | 5.90M | 36 |
+| 4 | [0x8c462472…](https://sepolia.etherscan.io/tx/0x8c462472badb2d135d0f3d1f5eacdd5669aa7fb1eb5c612af026ec016b72b92e) | board opened with the network's proof (3 cards); bot 2 decided blind | 5.29M | 48 |
+| 5 | [0x124b6003…](https://sepolia.etherscan.io/tx/0x124b60037104b8bf365dd61e1f8c0844bc741020b6ff6a796685da2bc9b463c2) | seat 2 (bot) check; seat 1 check; 1 board card drawn, still encrypted | 2.82M | 72 |
+| 6 | [0x4dd4a690…](https://sepolia.etherscan.io/tx/0x4dd4a69018e98bdd3d32410e7b14c12aa60bedbb737188bc8809b9b89a3b6cb4) | board opened with the network's proof (1 card); bot 2 decided blind | 5.53M | 96 |
+| 7 | [0x70ddb9d6…](https://sepolia.etherscan.io/tx/0x70ddb9d6c657dc84fb351c57f78f162ba53561d912a39839c88b75a4c25f3e91) | seat 2 (bot) check; seat 1 check; 1 board card drawn, still encrypted | 3.04M | 120 |
+| 8 | [0xf089635c…](https://sepolia.etherscan.io/tx/0xf089635c0ae1ec267093672eaf1ee1ca306d43e1fd1a697e195d40ba2fae7328) | board opened with the network's proof (1 card); bot 2 decided blind | 5.36M | 132 |
+| 9 | [0x4bba014e…](https://sepolia.etherscan.io/tx/0x4bba014e5f3163ad3758d588a6c418f06a5afc49a1ee81223a1e057de9af52b3) | seat 2 (bot) raise to 375; seat 1 call | 4.28M | 144 |
+| 10 | [0xabb67bf1…](https://sepolia.etherscan.io/tx/0xabb67bf10fe54710b508824d72b010ed23bf0a0bdd2dfa499bd93664071f0776) | showdown judged under encryption (2 winner bits) | 1.55M | 156 |
+| 11 | [0xd15f57d0…](https://sepolia.etherscan.io/tx/0xd15f57d001bcb420440c50fc241e3f2e5cd8ed0d1566054d7ae098e3ee5ab888) | pot paid after the showdown | 0.88M | 180 |
+
+## Table 2, hand #2
+
+2 seats dealt · showdown · paid: seat 1 +450 · 156 s · [receipt](https://stoneface-poker.vercel.app/hand/2/2)
+
+| # | Transaction | What happened | Gas | +s |
+|---|---|---|---|---|
+| 1 | [0xb6d9f1d2…](https://sepolia.etherscan.io/tx/0xb6d9f1d25ca1e6394942fdb99195e89ade9ddf7c005356c6e45917beb7c7eaef) | hand starts; hole cards dealt to seat 1; hole cards dealt to seat 2; bot 2 decided blind | 7.16M | 0 |
+| 2 | [0xfa1cf590…](https://sepolia.etherscan.io/tx/0xfa1cf590aff569ad9a78443f6a22baa3952cac01fc7a3d4228dcdad8aeb2fb4c) | seat 2 (bot) call; seat 1 check; 3 board cards drawn, still encrypted | 5.31M | 24 |
+| 3 | [0x0d0f5f66…](https://sepolia.etherscan.io/tx/0x0d0f5f66234d21b31367ac0f2a99d76822ab71d5dccf9c2b098b50dbc39e5a07) | board opened with the network's proof (3 cards); seat 1 check; bot 2 decided blind | 5.28M | 36 |
+| 4 | [0x3c08aa77…](https://sepolia.etherscan.io/tx/0x3c08aa776fb333eedefe97701f62d96733800a4cb244626ac7d8a66f8e6bcb13) | seat 2 (bot) check; 1 board card drawn, still encrypted | 2.60M | 48 |
+| 5 | [0x5b175781…](https://sepolia.etherscan.io/tx/0x5b1757817034a250f78ae5c0a37c41ff06de4470a3c2800a3bd7c6ae59a037c4) | board opened with the network's proof (1 card); seat 1 check; bot 2 decided blind | 5.50M | 60 |
+| 6 | [0x6759180f…](https://sepolia.etherscan.io/tx/0x6759180f02625a591d4ec797bdaf73573e1e377403e98a60c26b34a267f8d301) | seat 2 (bot) raise to 125; seat 1 call; 1 board card drawn, still encrypted | 2.87M | 84 |
+| 7 | [0xdecc861b…](https://sepolia.etherscan.io/tx/0xdecc861be0081d1cf3f0779ea0dd9f3c493ab6e90905c1c652ec9340a5afae21) | board opened with the network's proof (1 card); seat 1 check; bot 2 decided blind | 5.33M | 96 |
+| 8 | [0x876b0202…](https://sepolia.etherscan.io/tx/0x876b0202af5b2645d772242e91fcf70a260a40a81e19b12630a518d28e5cd443) | seat 2 (bot) check | 4.38M | 120 |
+| 9 | [0x143c2a2f…](https://sepolia.etherscan.io/tx/0x143c2a2f67bf415eb0da3a49be6d968edc760b5c601f614640803befa8be2c67) | showdown judged under encryption (2 winner bits) | 1.36M | 132 |
+| 10 | [0x553a2566…](https://sepolia.etherscan.io/tx/0x553a2566a001c84de2467d5e67ec3888fcd4cdbe1e21fabf1fbddd585e251420) | pot paid after the showdown | 0.88M | 156 |
+
 ## Seats: buy-ins and cash-outs
 
 Buy-ins arrive as encrypted cUSDT transfers; the table learns only whether the amount matched. Cash-outs leave as confidential transfers.
@@ -149,4 +201,13 @@ Buy-ins arrive as encrypted cUSDT transfers; the table learns only whether the a
 | [0xe6dfbfdf…](https://sepolia.etherscan.io/tx/0xe6dfbfdf671ac87ffa674b195505dbe116ab4060db9c6194c36b7108c7e4f899) | table 7, seat 1: encrypted buy-in of 10000 chips sent, waiting for the network's check | 2.86M |
 | [0x77cdd523…](https://sepolia.etherscan.io/tx/0x77cdd523c7a785f7c46b51a9192eb5055dff47f85182744c028b9a79adeed8e9) | table 7, seat 1: buy-in check passed, seated | 0.50M |
 | [0x04f1d3ee…](https://sepolia.etherscan.io/tx/0x04f1d3eea88bd97bbf02d9e0d026ff0862bef50eb299c087f14b1dc2f188d99e) | table 7, seat 1: cashed out 10350 chips to the owner as a confidential transfer | 1.04M |
+| [0xfd53301c…](https://sepolia.etherscan.io/tx/0xfd53301cf35bee49bf7232704da1d4fff935dc7624b241f6ef0908015583ffc4) | table 1, seat 1: cashed out 9944 chips to the owner as a confidential transfer | 1.04M |
+| [0xfb8df61d…](https://sepolia.etherscan.io/tx/0xfb8df61d64bd4727a9f46d30fd4b9e0ef411ef0972247f056cf602e98b8d1796) | table 1, seat 1: encrypted buy-in of 10000 chips sent, waiting for the network's check | 2.77M |
+| [0xfed324b5…](https://sepolia.etherscan.io/tx/0xfed324b5b7c7866f599f826ab8defaace5bb2c39473100bdafe4a195956096cd) | table 1, seat 1: buy-in check passed, seated | 0.40M |
+| [0xd2198ec9…](https://sepolia.etherscan.io/tx/0xd2198ec9a23c4d00a8104a1af32cf13815d4d20c6c925712094158cfa591746a) | table 2, seat 1: encrypted buy-in of 10000 chips sent, waiting for the network's check | 2.86M |
+| [0xfd45b950…](https://sepolia.etherscan.io/tx/0xfd45b95039d5e40562517d1eebe1f1107452953489d2fcb2984717c1726401a9) | table 2, seat 1: buy-in check passed, seated | 0.50M |
+| [0x945a78f3…](https://sepolia.etherscan.io/tx/0x945a78f352b6f1d2c7538b9e5bebc27cd085d6b7f9ea301e4fdc7ef32db29baf) | table 2, seat 1: cashed out 9325 chips to the owner as a confidential transfer, released by another player after the table sat idle | 1.05M |
+| [0xd48a7a3f…](https://sepolia.etherscan.io/tx/0xd48a7a3f65f0b2e2eeefe6bd32765b95b3a3f3620dcf1a8970b8ccda4fb94c39) | table 2, seat 1: encrypted buy-in of 10000 chips sent, waiting for the network's check | 2.77M |
+| [0xf6de7f85…](https://sepolia.etherscan.io/tx/0xf6de7f8522133b581c44efed37f2ad29f524f8ed7e999449c53034da0be8e40b) | table 2, seat 1: buy-in check passed, seated | 0.40M |
+| [0x19b017e4…](https://sepolia.etherscan.io/tx/0x19b017e466d3421c539352f26a7b4dbedc3eccc2cd2b8ce0e41a10cc4bbffc2a) | table 2, seat 1: cashed out 10225 chips to the owner as a confidential transfer | 1.04M |
 

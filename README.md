@@ -8,7 +8,7 @@
 
 > This project is not audited, endorsed or operated by Zama. Use at your own risk.
 
-**Play:** https://stoneface-poker.vercel.app · **Review in five minutes:** [JUDGES.md](JUDGES.md) · **Hands played on Sepolia, every transaction:** [PROOF.md](PROOF.md) · **Claims and evidence:** [CLAIMS.md](CLAIMS.md)
+**Play:** https://stoneface-poker.vercel.app · **Video (2 min):** https://youtu.be/PdqzsfUfRg8 · **Review in five minutes:** [JUDGES.md](JUDGES.md) · **Hands played on Sepolia, every transaction:** [PROOF.md](PROOF.md) · **Claims and evidence:** [CLAIMS.md](CLAIMS.md)
 
 In 2008 the Kahnawake Gaming Commission found that an insider at UltimateBet had used a "superuser" account that showed him every player's hole cards. It later put the losses at $22.1 million. An online poker room is a server that sees every card; you have to trust whoever runs it.
 
